@@ -12,14 +12,14 @@ Implemented in the current source:
 - Firestore profiles, connection requests and username-prefix search across registered users, with existing connections sorted first;
 - connection requests, accepting or declining requests, and a user-controlled block list;
 - editing your display name and unique username, with a setting to close incoming connection requests;
-- group creation with existing connections and persistent group text chat;
+- group creation with existing connections and persistent group chat with photos, camera capture, location and documents;
 - live Online/Offline labels for people, requests and search results, using Firebase Realtime Database presence;
 - dot indicators for unread one-to-one and group conversations, cleared when the conversation is opened;
 - optional Firebase Cloud Messaging push notification function source (deployment requires Blaze);
 - deterministic private conversations and persistent text messages;
 - camera/gallery photo selection, preview and captions;
 - document sharing up to 200,000 bytes and one approximate location per share action;
-- selectable Dark Fantasy, Light and Midnight themes, with the choice saved in Preferences DataStore;
+- selectable Warm Ember, Cool Slate, Sunny Campus, Autumn Library and Twilight Courtyard themes, with the choice saved in Preferences DataStore;
 - licensed Cinzel/Lato fonts and adaptive launcher icon;
 - compact layouts based on available height, including keyboard insets;
 - screen ViewModels, saved chat/profile drafts and attachment cache references;
@@ -29,7 +29,7 @@ This is a prototype, not a finished release. Only the latest 30 direct messages 
 
 ## People, usernames, and groups
 
-The People screen has Connections, Groups, and Access. Access contains Requests and Blocked tabs, with Requests selected by default. Dot indicators mark unread direct/group conversations and incoming requests. Find people searches registered usernames by prefix, with existing connections sorted before other results. New accounts choose a username during registration; existing accounts can claim one in Profile. Groups can be created before members are added, and members can be selected from search results. Group chats have persistent text messages.
+The People screen has Connections, Groups, and Access. Access contains Requests and Blocked tabs, with Requests selected by default. Dot indicators mark unread direct/group conversations and incoming requests. Find people searches registered usernames by prefix, with existing connections sorted before other results. New accounts choose a username during registration; existing accounts can claim one in Profile. Groups can be created before members are added, and members can be selected from search results. Group chats support text, photos, camera capture, location and documents. Publish the updated Firestore rules before testing group attachments.
 
 Profile includes display name, username, a setting to close incoming connection requests, theme selection, and Firebase password-reset email. The Firestore schema adds `/usernames/{lowercaseUsername}`, `/groups/{groupId}`, and `/groups/{groupId}/messages/{messageId}`. Publish the updated `firestore.rules` in Firebase Console before using usernames, request privacy, or group chats. Group membership is selected from the creator's connections in the app; group records cannot be edited or deleted from the client yet.
 

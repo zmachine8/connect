@@ -1,5 +1,15 @@
 package ee.ut.connect.ui.login
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import ee.ut.connect.R
+
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.imePadding
@@ -7,14 +17,13 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.TextButton
-import ee.ut.connect.ui.theme.CopperDivider
+import ee.ut.connect.ui.theme.ConnectDivider
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import ee.ut.connect.ui.theme.EmberButton
-import ee.ut.connect.ui.theme.fantasyFieldColors
-import androidx.compose.foundation.shape.CutCornerShape
+import ee.ut.connect.ui.theme.ConnectButton
+import ee.ut.connect.ui.theme.connectFieldColors
 import ee.ut.connect.ui.theme.AdaptiveContent
-import ee.ut.connect.ui.theme.FantasyBackdrop
+import ee.ut.connect.ui.theme.ConnectBackdrop
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -81,23 +90,19 @@ fun LoginScreen(
     androidx.activity.compose.BackHandler(enabled = creatingAccount && !busy) {
         onToggleMode()
     }
-    FantasyBackdrop(login = true) {
+    ConnectBackdrop(login = true) {
         AdaptiveContent(modifier) { compact ->
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 480.dp).fillMaxWidth().fillMaxHeight().verticalScroll(rememberScrollState()).padding(if (compact) 16.dp else 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Bottom,
             ) {
-                if (creatingAccount) TextButton(onClick = onToggleMode, enabled = !busy) {
-                    Text("← Back to sign in")
-                }
                 if (!compact && !creatingAccount) Spacer(Modifier.height(96.dp))
-                Text("Connect", style = if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall)
-                Text("PEOPLE · IDEAS · TOGETHER", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = if (compact) 12.dp else 24.dp))
+                ConnectWordmark(compact)
+                Spacer(Modifier.height(if (compact) 12.dp else 24.dp))
                 if (creatingAccount) OutlinedTextField(
-                    colors = fantasyFieldColors(),
-                    shape = CutCornerShape(6.dp),
+                    colors = connectFieldColors(),
+                    shape = MaterialTheme.shapes.medium,
                     value = displayName,
                     onValueChange = onDisplayNameChanged,
                     label = { Text("Display name") },
@@ -106,14 +111,14 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (creatingAccount) OutlinedTextField(
-                    colors = fantasyFieldColors(), shape = CutCornerShape(6.dp),
+                    colors = connectFieldColors(), shape = MaterialTheme.shapes.medium,
                     value = username, onValueChange = onUsernameChanged,
                     label = { Text("Username") }, singleLine = true, enabled = !busy,
                     modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 OutlinedTextField(
-                    colors = fantasyFieldColors(),
-                    shape = CutCornerShape(6.dp),
+                    colors = connectFieldColors(),
+                    shape = MaterialTheme.shapes.medium,
                     value = email,
                     onValueChange = onEmailChanged,
                     label = { Text("Email") },
@@ -123,8 +128,8 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    colors = fantasyFieldColors(),
-                    shape = CutCornerShape(6.dp),
+                    colors = connectFieldColors(),
+                    shape = MaterialTheme.shapes.medium,
                     value = password,
                     onValueChange = onPasswordChanged,
                     label = { Text("Password") },
@@ -138,14 +143,39 @@ fun LoginScreen(
                     Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 12.dp))
                 }
                 if (busy) CircularProgressIndicator(modifier = Modifier.padding(top = 16.dp))
-                EmberButton(onClick = { if (creatingAccount) onCreateAccount() else onSignIn() }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
-                    Text(if (creatingAccount) "Create account" else "Sign in  →", style = MaterialTheme.typography.titleLarge)
+                ConnectButton(onClick = { if (creatingAccount) onCreateAccount() else onSignIn() }, enabled = !busy, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                    Text(if (creatingAccount) "Create account" else "Sign in", style = MaterialTheme.typography.labelLarge)
                 }
-                CopperDivider(Modifier.padding(top = if (compact) 8.dp else 20.dp, bottom = 4.dp))
+                ConnectDivider(Modifier.padding(top = if (compact) 8.dp else 20.dp, bottom = 4.dp))
                 TextButton(onClick = onToggleMode, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Text(if (creatingAccount) "Back to sign in" else "Create account")
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun ConnectWordmark(compact: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.connect_mark),
+            contentDescription = null,
+            modifier = Modifier.size(if (compact) 44.dp else 72.dp),
+        )
+        Text(
+            text = "Connect",
+            style = (if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displaySmall).copy(
+                brush = Brush.horizontalGradient(listOf(Color.White, colors.primary)),
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1).sp,
+            ),
+        )
     }
 }

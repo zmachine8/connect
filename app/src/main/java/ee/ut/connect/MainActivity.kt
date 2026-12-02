@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.toArgb
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import ee.ut.connect.ui.theme.ConnectThemePreferenceKey
@@ -53,19 +54,12 @@ class MainActivity : ComponentActivity() {
                     .catch { emit(emptyPreferences()) }
             }
             val preferences by preferencesFlow.collectAsState(initial = emptyPreferences())
-            val selectedTheme = ConnectThemeStyle.entries.firstOrNull {
-                it.name == preferences[ConnectThemePreferenceKey]
-            } ?: ConnectThemeStyle.DARK_FANTASY
+            val selectedTheme = ConnectThemeStyle.fromPreference(preferences[ConnectThemePreferenceKey])
             SideEffect {
-                val lightBars = selectedTheme == ConnectThemeStyle.LIGHT
                 @Suppress("DEPRECATION")
-                window.statusBarColor = if (lightBars) android.graphics.Color.rgb(255, 249, 242) else Color.rgb(17, 17, 16)
+                window.statusBarColor = selectedTheme.backgroundColor.toArgb()
                 @Suppress("DEPRECATION")
-                window.navigationBarColor = if (lightBars) android.graphics.Color.rgb(255, 249, 242) else Color.rgb(17, 17, 16)
-                WindowInsetsControllerCompat(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = lightBars
-                    isAppearanceLightNavigationBars = lightBars
-                }
+                window.navigationBarColor = selectedTheme.backgroundColor.toArgb()
             }
             val scope = rememberCoroutineScope()
             ConnectTheme(selectedTheme) {

@@ -13,20 +13,21 @@ import android.os.CancellationSignal
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import ee.ut.connect.ui.theme.CopperDivider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import ee.ut.connect.ui.theme.EmberButton
-import ee.ut.connect.ui.theme.fantasyFieldColors
-import androidx.compose.foundation.shape.CutCornerShape
+import ee.ut.connect.ui.theme.connectFieldColors
 import ee.ut.connect.ui.theme.AdaptiveContent
-import ee.ut.connect.ui.theme.FantasyBackdrop
+import ee.ut.connect.ui.theme.ConnectBackdrop
 import ee.ut.connect.ui.theme.InitialAvatar
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -42,33 +43,39 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
+import ee.ut.connect.R
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -76,6 +83,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.createSavedStateHandle
 import ee.ut.connect.data.repository.FirestoreChatRepository
+import ee.ut.connect.data.repository.GroupRepository
 import com.google.firebase.auth.FirebaseAuth
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -85,10 +93,14 @@ import androidx.exifinterface.media.ExifInterface
 internal data class SelectedDocument(val name: String, val mimeType: String, val bytes: ByteArray)
 
 @Composable
-fun ChatRoute(userId: String, displayName: String, onBack: () -> Unit) {
-    val viewModel: ChatViewModel = viewModel(key = userId) { ChatViewModel(userId, FirestoreChatRepository(), createSavedStateHandle()) }
+fun ChatRoute(conversationId: String, displayName: String, onBack: () -> Unit, isGroup: Boolean = false, username: String = "") {
+    val key = if (isGroup) "group-$conversationId" else "direct-$conversationId"
+    val viewModel: ChatViewModel = viewModel(key = key) {
+        val repository = if (isGroup) GroupRepository() else FirestoreChatRepository()
+        ChatViewModel(conversationId, repository, createSavedStateHandle())
+    }
     val context = LocalContext.current
-    val attachments: AttachmentViewModel = viewModel(key = "attachments-$userId")
+    val attachments: AttachmentViewModel = viewModel(key = "attachments-$key")
     var captured by attachments::captured
     var pendingFile by attachments::pendingFile
     var selectedDocument by attachments::selectedDocument
@@ -184,6 +196,8 @@ fun ChatRoute(userId: String, displayName: String, onBack: () -> Unit) {
                 shareLocation()
             else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
         },
+        showSenderNames = isGroup,
+        username = username,
         photoPreview = captured,
         documentName = selectedDocument?.name,
         onCancelPhoto = { captured = null; pendingFile?.delete(); pendingFile = null },
@@ -236,11 +250,20 @@ fun ChatScreen(
     onCancelPhoto: () -> Unit,
     onCancelDocument: () -> Unit,
     modifier: Modifier = Modifier,
+    showSenderNames: Boolean = false,
+    username: String = "",
 ) {
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     val listState = rememberLazyListState()
+    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val dismissKeyboard = {
+        focusManager.clearFocus()
+        keyboardController?.hide()
+        Unit
+    }
+    val dismissOnTap by rememberUpdatedState(dismissKeyboard)
     var menuExpanded by remember { mutableStateOf(false) }
     var enlargedImage by remember { mutableStateOf<Bitmap?>(null) }
     val lastMessageId = state.messages.lastOrNull()?.id
@@ -248,120 +271,189 @@ fun ChatScreen(
         if (lastMessageId != null) listState.animateScrollToItem(state.messages.lastIndex)
     }
 
-    FantasyBackdrop(chat = true) {
+    ConnectBackdrop(chat = true) {
         AdaptiveContent(modifier) { compact ->
-            Column(Modifier.align(Alignment.TopCenter).widthIn(max = 960.dp).fillMaxSize().padding(if (compact) 4.dp else 16.dp)) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack, modifier = Modifier.semantics { contentDescription = "Back" }) { Text("←", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary) }
-                    if (!compact) InitialAvatar(displayName, Modifier.padding(start = 8.dp))
-                    Text(displayName, style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(start = 12.dp))
-                }
-                if (!compact) CopperDivider(Modifier.padding(top = 8.dp))
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = if (compact) 4.dp else 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 12.dp),
+            Column(
+                Modifier.fillMaxSize()
+                    .pointerInput(Unit) { detectTapGestures(onTap = { dismissOnTap() }) },
+            ) {
+                val slimHeader = compact || keyboardVisible
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
-                    if (state.messages.isEmpty() && !state.loading) item {
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Text("No messages yet") }
-                    }
-                    items(state.messages, key = { it.id }) { message ->
-                        val mine = message.senderId == FirebaseAuth.getInstance().currentUser?.uid
+                    Column {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
+                            modifier = Modifier.fillMaxWidth()
+                                .background(Brush.horizontalGradient(listOf(
+                                    MaterialTheme.colorScheme.secondaryContainer,
+                                    MaterialTheme.colorScheme.surfaceContainer,
+                                )))
+                                .heightIn(min = if (slimHeader) 48.dp else 64.dp)
+                                .padding(end = 16.dp, top = 2.dp, bottom = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Surface(
-                                modifier = Modifier.widthIn(max = 300.dp),
-                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .6f)),
-                                shape = MaterialTheme.shapes.medium,
-                                color = if (mine) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceVariant,
+                            IconButton(onClick = { dismissKeyboard(); onBack() }) {
+                                Icon(painterResource(R.drawable.ic_connect_back), contentDescription = "Back")
+                            }
+                            if (!slimHeader) InitialAvatar(displayName, Modifier.size(36.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    displayName,
+                                    style = if (slimHeader) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (username.isNotBlank()) {
+                                    Text(
+                                        "@$username",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = .46f))
+                    }
+                }
+                Column(
+                    Modifier.align(Alignment.CenterHorizontally).widthIn(max = 960.dp)
+                        .fillMaxWidth().weight(1f)
+                        .padding(horizontal = if (compact) 8.dp else 16.dp),
+                ) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
+                        contentPadding = PaddingValues(vertical = if (compact) 4.dp else 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (state.messages.isEmpty() && !state.loading) item {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Text("No messages yet") }
+                        }
+                        items(state.messages, key = { it.id }) { message ->
+                            val mine = message.senderId == FirebaseAuth.getInstance().currentUser?.uid
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
                             ) {
-                                if (message.documentBytes != null) {
-                                    Column(Modifier.padding(12.dp)) {
-                                        Text("📄 ${message.documentName ?: "Document"}")
-                                        if (message.text.isNotBlank()) Text(message.text)
-                                        TextButton(onClick = {
-                                            val file = File(context.cacheDir, "photos/${message.id}").apply {
-                                                parentFile?.mkdirs(); writeBytes(message.documentBytes)
-                                            }
-                                            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                            val intent = Intent(Intent.ACTION_VIEW).apply {
-                                                setDataAndType(uri, message.documentMimeType ?: "application/octet-stream")
-                                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                            }
-                                            try { context.startActivity(intent) } catch (_: Exception) { }
-                                        }) { Text("Open") }
-                                    }
-                                } else if (message.latitude != null && message.longitude != null) {
-                                    TextButton(onClick = {
-                                        val geo = Uri.parse("geo:${message.latitude},${message.longitude}?q=${message.latitude},${message.longitude}")
-                                        try { context.startActivity(Intent(Intent.ACTION_VIEW, geo)) } catch (_: Exception) { }
-                                    }) { Text("📍 View location") }
-                                } else if (message.imageBytes == null) {
-                                    Text(message.text, modifier = Modifier.padding(16.dp))
-                                } else {
-                                    val bytes = message.imageBytes
-                                    val bitmap = remember(message.id) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+                                Surface(
+                                    modifier = Modifier.widthIn(max = 300.dp),
+                                    shape = RoundedCornerShape(
+                                        topStart = 18.dp,
+                                        topEnd = 18.dp,
+                                        bottomStart = if (mine) 18.dp else 5.dp,
+                                        bottomEnd = if (mine) 5.dp else 18.dp,
+                                    ),
+                                    color = if (mine) MaterialTheme.colorScheme.primaryContainer
+                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                ) {
                                     Column {
-                                        if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = "Open photo full screen",
-                                            contentScale = ContentScale.Fit,
-                                            modifier = Modifier.widthIn(max = 240.dp).heightIn(max = 320.dp)
-                                                .size(
-                                                    (240f * bitmap.width / maxOf(bitmap.width, bitmap.height)).dp,
-                                                    (240f * bitmap.height / maxOf(bitmap.width, bitmap.height)).dp,
-                                                ).clickable { enlargedImage = bitmap })
-                                        else Text("Could not display photo", modifier = Modifier.padding(12.dp))
-                                        if (message.text.isNotBlank()) Text(message.text, modifier = Modifier.padding(12.dp))
+                                        if (showSenderNames) {
+                                            Text(
+                                                if (mine) "You" else message.senderName ?: "Member",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = if (mine) MaterialTheme.colorScheme.onPrimaryContainer
+                                                    else MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                                            )
+                                        }
+                                        if (message.documentBytes != null) {
+                                            Column(Modifier.padding(12.dp)) {
+                                                Text("📄 ${message.documentName ?: "Document"}")
+                                                if (message.text.isNotBlank()) Text(message.text)
+                                                TextButton(onClick = {
+                                                    dismissKeyboard()
+                                                    val file = File(context.cacheDir, "photos/${message.id}").apply {
+                                                        parentFile?.mkdirs(); writeBytes(message.documentBytes)
+                                                    }
+                                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                                                        setDataAndType(uri, message.documentMimeType ?: "application/octet-stream")
+                                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                                    }
+                                                    try { context.startActivity(intent) } catch (_: Exception) { }
+                                                }) { Text("Open") }
+                                            }
+                                        } else if (message.latitude != null && message.longitude != null) {
+                                            TextButton(onClick = {
+                                                dismissKeyboard()
+                                                val geo = Uri.parse("geo:${message.latitude},${message.longitude}?q=${message.latitude},${message.longitude}")
+                                                try { context.startActivity(Intent(Intent.ACTION_VIEW, geo)) } catch (_: Exception) { }
+                                            }) { Text("📍 View location") }
+                                        } else if (message.imageBytes == null) {
+                                            Text(message.text, modifier = Modifier.padding(16.dp))
+                                        } else {
+                                            val bytes = message.imageBytes
+                                            val bitmap = remember(message.id) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }
+                                            Column {
+                                                if (bitmap != null) Image(bitmap.asImageBitmap(), contentDescription = "Open photo full screen",
+                                                    contentScale = ContentScale.Fit,
+                                                    modifier = Modifier.widthIn(max = 240.dp).heightIn(max = 320.dp)
+                                                        .size(
+                                                            (240f * bitmap.width / maxOf(bitmap.width, bitmap.height)).dp,
+                                                            (240f * bitmap.height / maxOf(bitmap.width, bitmap.height)).dp,
+                                                        ).clickable { dismissKeyboard(); enlargedImage = bitmap })
+                                                else Text("Could not display photo", modifier = Modifier.padding(12.dp))
+                                                if (message.text.isNotBlank()) Text(message.text, modifier = Modifier.padding(12.dp))
+                                            }
+                                        }
                                     }
                                 }
                             }
                         }
                     }
-                }
-                if (state.loading) CircularProgressIndicator()
-                if (state.error != null) Text(state.error, color = MaterialTheme.colorScheme.error, maxLines = if (compact) 2 else 4, overflow = TextOverflow.Ellipsis)
-                if (state.uploading) Text("Uploading attachment…")
-                if (photoPreview != null) Row(verticalAlignment = Alignment.Top) {
-                    Image(photoPreview.asImageBitmap(), contentDescription = "Selected photo", modifier = Modifier.size(if (compact) 48.dp else 80.dp))
-                    IconButton(onClick = onCancelPhoto, enabled = !state.uploading) {
-                        Text("×", style = MaterialTheme.typography.titleLarge)
-                    }
-                }
-                if (documentName != null) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("📄 $documentName", modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    IconButton(onClick = onCancelDocument, enabled = !state.uploading) { Text("×") }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = .98f), CutCornerShape(8.dp)).padding(6.dp)) {
-                    Box {
-                        IconButton(modifier = Modifier.semantics { contentDescription = "Add attachment" }, onClick = { menuExpanded = true }, enabled = !state.loading && !state.uploading) {
-                            Text("+", style = MaterialTheme.typography.headlineMedium)
-                        }
-                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                            DropdownMenuItem(text = { Text("Photos") }, onClick = { menuExpanded = false; onPickPhoto() })
-                            DropdownMenuItem(text = { Text("Camera") }, onClick = { menuExpanded = false; onCapture() })
-                            DropdownMenuItem(text = { Text("Location") }, onClick = { menuExpanded = false; onShareLocation() })
-                            DropdownMenuItem(text = { Text("Document") }, onClick = { menuExpanded = false; onPickDocument() })
+                    if (state.loading) CircularProgressIndicator()
+                    if (state.error != null) Text(state.error, color = MaterialTheme.colorScheme.error, maxLines = if (compact) 2 else 4, overflow = TextOverflow.Ellipsis)
+                    if (state.uploading) Text("Uploading attachment…")
+                    if (photoPreview != null) Row(verticalAlignment = Alignment.Top) {
+                        Image(photoPreview.asImageBitmap(), contentDescription = "Selected photo", modifier = Modifier.size(if (compact) 48.dp else 80.dp))
+                        IconButton(onClick = onCancelPhoto, enabled = !state.uploading) {
+                            Text("×", style = MaterialTheme.typography.titleLarge)
                         }
                     }
-                    OutlinedTextField(
-                    colors = fantasyFieldColors(),
-                    shape = CutCornerShape(6.dp),
-                        value = state.draft,
-                        onValueChange = onDraftChanged,
-                        placeholder = { Text(if (photoPreview == null && documentName == null) "Message" else "Add a caption") },
-                        maxLines = if (compact) 1 else 4,
-                        modifier = Modifier.weight(1f).heightIn(min = 52.dp),
-                    )
-                    EmberButton(onClick = {
-                        keyboardController?.hide()
-                        focusManager.clearFocus()
-                        onSend()
-                    }, modifier = Modifier.semantics { contentDescription = "Send message" }, enabled = !state.loading && !state.sending && !state.uploading && (state.draft.isNotBlank() || photoPreview != null || documentName != null)) { Text("➤") }
+                    if (documentName != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("📄 $documentName", modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = onCancelDocument, enabled = !state.uploading) { Text("×") }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .96f), MaterialTheme.shapes.large)
+                            .padding(horizontal = 4.dp, vertical = 3.dp),
+                    ) {
+                        Box {
+                            IconButton(onClick = { dismissKeyboard(); menuExpanded = true }, enabled = !state.loading && !state.sending && !state.uploading) {
+                                Icon(painterResource(R.drawable.ic_connect_add), contentDescription = "Add attachment")
+                            }
+                            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Photos") }, onClick = { menuExpanded = false; onPickPhoto() })
+                                DropdownMenuItem(text = { Text("Camera") }, onClick = { menuExpanded = false; onCapture() })
+                                DropdownMenuItem(text = { Text("Location") }, onClick = { menuExpanded = false; onShareLocation() })
+                                DropdownMenuItem(text = { Text("Document") }, onClick = { menuExpanded = false; onPickDocument() })
+                            }
+                        }
+                        OutlinedTextField(
+                            colors = connectFieldColors(),
+                            shape = MaterialTheme.shapes.small,
+                            value = state.draft,
+                            onValueChange = onDraftChanged,
+                            placeholder = { Text(if (photoPreview == null && documentName == null) "Message" else "Add a caption") },
+                            maxLines = if (compact) 1 else 4,
+                            modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                        )
+                        FilledIconButton(
+                            onClick = { dismissKeyboard(); onSend() },
+                            modifier = Modifier.size(48.dp),
+                            shape = CircleShape,
+                            enabled = !state.loading && !state.sending && !state.uploading &&
+                                (state.draft.isNotBlank() || photoPreview != null || documentName != null),
+                        ) {
+                            Icon(painterResource(R.drawable.ic_connect_send), contentDescription = "Send message")
+                        }
+                    }
                 }
             }
         }

@@ -10,13 +10,19 @@ import ee.ut.connect.data.model.ChatMessage
 class FirestoreChatRepository(
     private val auth: FirebaseAuth = FirebaseAuth.getInstance(),
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-) {
+) : LiveChatRepository {
+    private val unreadRepository = UnreadRepository(auth, db)
+
+    override fun markRead(chatId: String) {
+        unreadRepository.markDirectRead(chatId)
+    }
+
     private fun ids(otherId: String): List<String>? {
         val me = auth.currentUser?.uid ?: return null
         return listOf(me, otherId).sorted()
     }
 
-    fun open(otherId: String, callback: (Result<String>) -> Unit) {
+    override fun open(otherId: String, callback: (Result<String>) -> Unit) {
         val participants = ids(otherId)
         if (participants == null || participants[0] == participants[1]) {
             callback(Result.failure(IllegalStateException("Sign in and select another user")))
@@ -37,20 +43,15 @@ class FirestoreChatRepository(
             .addOnFailureListener { callback(Result.failure(it)) }
     }
 
-    fun observe(chatId: String, callback: (Result<List<ChatMessage>>) -> Unit): ListenerRegistration =
+    override fun observe(chatId: String, callback: (Result<List<ChatMessage>>) -> Unit): ListenerRegistration =
         db.collection("chats").document(chatId).collection("messages")
             .orderBy("createdAt").limitToLast(30)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) callback(Result.failure(error))
-                else if (snapshot != null) callback(Result.success(snapshot.documents.mapNotNull { doc ->
-                    val senderId = doc.getString("senderId") ?: return@mapNotNull null
-                    ChatMessage(doc.id, senderId, doc.getString("text").orEmpty(), doc.getBlob("imageBytes")?.toBytes(),
-                        doc.getString("documentName"), doc.getBlob("documentBytes")?.toBytes(),
-                        doc.getString("documentMimeType"), doc.getDouble("latitude"), doc.getDouble("longitude"))
-                }))
+                else if (snapshot != null) callback(Result.success(snapshot.documents.mapNotNull { it.toChatMessage() }))
             }
 
-    fun send(chatId: String, text: String, callback: (Result<Unit>) -> Unit) {
+    override fun send(chatId: String, text: String, callback: (Result<Unit>) -> Unit) {
         val uid = auth.currentUser?.uid
         if (uid == null || text.isBlank() || text.length > 2000) {
             callback(Result.failure(IllegalArgumentException("Message must be 1 to 2000 characters")))
@@ -65,7 +66,7 @@ class FirestoreChatRepository(
             .addOnFailureListener { callback(Result.failure(it)) }
     }
 
-    fun sendPhoto(chatId: String, jpeg: ByteArray, caption: String, callback: (Result<Unit>) -> Unit) {
+    override fun sendPhoto(chatId: String, jpeg: ByteArray, caption: String, callback: (Result<Unit>) -> Unit) {
         val uid = auth.currentUser?.uid
         if (uid == null || jpeg.isEmpty() || jpeg.size > 200_000 || caption.length > 2000) {
             callback(Result.failure(IllegalArgumentException("Photo must be under 200 KB")))
@@ -81,7 +82,7 @@ class FirestoreChatRepository(
             .addOnFailureListener { callback(Result.failure(it)) }
     }
 
-    fun sendDocument(chatId: String, name: String, mimeType: String, bytes: ByteArray,
+    override fun sendDocument(chatId: String, name: String, mimeType: String, bytes: ByteArray,
                      caption: String, callback: (Result<Unit>) -> Unit) {
         val uid = auth.currentUser?.uid
         if (uid == null || name.isBlank() || name.length > 120 || mimeType.length > 100 ||
@@ -98,7 +99,7 @@ class FirestoreChatRepository(
             .addOnFailureListener { callback(Result.failure(it)) }
     }
 
-    fun sendLocation(chatId: String, latitude: Double, longitude: Double,
+    override fun sendLocation(chatId: String, latitude: Double, longitude: Double,
                      callback: (Result<Unit>) -> Unit) {
         val uid = auth.currentUser?.uid
         if (uid == null || !latitude.isFinite() || !longitude.isFinite() ||
