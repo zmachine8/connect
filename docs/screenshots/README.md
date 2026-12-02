@@ -1,14 +1,15 @@
 # Connect screenshots
 
-## Getting started
-
-<p>
-<img src="1_sign_in.jpg" width="440" alt="Connect sign-in screen">
-<img src="2_sign_up.jpg" width="440" alt="Connect account creation screen">
-</p>
+## Loading screen, sign in, sign up, keyboard
 
 <p>
 <img src="18_loading_screen.jpg" width="440" alt="Connect launch screen">
+<img src="1_sign_in.jpg" width="440" alt="Connect sign-in screen">
+</p>
+
+<p>
+<img src="2_sign_up.jpg" width="440" alt="Connect account creation screen">
+<img src="3_keyboard.jpg" width="440" alt="Chat layout with the keyboard open">
 </p>
 
 ## People and connections
@@ -20,16 +21,6 @@
 
 <p>
 <img src="7_invite.jpg" width="440" alt="Android share sheet for inviting someone">
-</p>
-
-## Chat and access
-
-<p>
-<img src="6_u2u_conv.jpg" width="440" alt="Direct chat with the contact's name and username">
-<img src="3_keyboard.jpg" width="440" alt="Chat layout with the keyboard open">
-</p>
-
-<p>
 <img src="11_access.jpg" width="440" alt="Access screen with Requests and Blocked tabs">
 </p>
 
@@ -40,7 +31,10 @@
 <img src="9_create_group.jpg" width="440" alt="Create group dialog">
 </p>
 
+## Private and group chat
+
 <p>
+<img src="6_u2u_conv.jpg" width="440" alt="Direct chat with the contact's name and username">
 <img src="10_group_chat.jpg" width="440" alt="Group conversation">
 </p>
 
