@@ -18,7 +18,7 @@ npm ci
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk npm test
 ```
 
-The tests run against the demo-connect emulator project. They cover signed-out and cross-account access, direct and group participant membership, contact-request creation and acceptance, sender identity, message payload validation, and editing or migrating a legacy profile without a username. They do not deploy rules to the development Firebase project.
+All nine tests passed in the recorded run against the `demo-connect` emulator project. They cover signed-out and cross-account access, direct and group participant membership, contact-request creation and acceptance, sender identity, message payload validation, and editing or migrating a legacy profile without a username. They do not deploy rules to the development Firebase project.
 
 ## Manual checks
 
@@ -30,6 +30,6 @@ The tests run against the demo-connect emulator project. They cover signed-out a
 - Rotate forms and chat with unsent input; check compact layouts with the keyboard open.
 - Follow the process-recreation procedure in [state management](state-management.md).
 
-Emulator feedback verified rotation and landscape improvements. Process recreation, failure handling, large fonts and broader device coverage remain additional verification work.
+See [Stage 4 QA evidence](stage-4/qa-and-bugs.md) for the phone and tablet checks, the group attachment permission fix, and offline behavior. Process recreation, large fonts, and broader device coverage remain additional verification work.
 
 See [integration guide](../CONNECT-INTEGRATION.md) for setup and prototype limits.
