@@ -8,8 +8,8 @@
 </p>
 
 <p>
-<img src="2_sign_up.jpg" width="440" alt="Connect account creation screen">
 <img src="3_keyboard.jpg" width="440" alt="Chat layout with the keyboard open">
+<img src="2_sign_up.jpg" width="440" alt="Connect account creation screen">
 </p>
 
 ## People and connections
