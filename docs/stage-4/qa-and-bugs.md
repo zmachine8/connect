@@ -32,8 +32,8 @@ Android versions are from the test devices. Display specifications are nominal p
 
 ## Final APK
 
-- **Filename:** `Connect-stage4-570b78c.apk`
-- **Source commit:** `570b78c75b828d3799f5fca3a43af1eed081df42`
+- **Filename:** `Connect-stage4-7c4c486.apk`
+- **Source commit:** `7c4c486e728e1036ac97e3156b99a98c3d4e005b`
 - **Verification:** Install this exact APK and confirm normal launch on both demo devices.
 
 ## Remaining QA evidence
