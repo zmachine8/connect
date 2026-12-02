@@ -1,0 +1,16 @@
+appId: ee.ut.connect
+name: Cancel group creation and return to existing groups
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Groups
+- tapOn: Create group
+- assertVisible: Group name
+- tapOn: Cancel
+- assertNotVisible: Group name
+- extendedWaitUntil:
+    visible: .*${GROUP_NAME}.*
+    timeout: 20000

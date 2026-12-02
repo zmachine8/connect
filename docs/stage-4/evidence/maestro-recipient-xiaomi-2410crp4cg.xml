@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="2ed376a2" tests="2" failures="0" time="32.011" timestamp="2026-12-02T17:48:16">
+    <testcase id="Second account sees the group message" name="Second account sees the group message" classname="Second account sees the group message" file=".maestro/recipient/group-receive.yaml" time="17.019" timestamp="2026-12-02T17:48:16" status="SUCCESS"/>
+    <testcase id="Second account sees the direct message" name="Second account sees the direct message" classname="Second account sees the direct message" file=".maestro/recipient/direct-receive.yaml" time="14.974" timestamp="2026-12-02T17:48:33" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

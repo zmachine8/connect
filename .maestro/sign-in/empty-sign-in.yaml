@@ -1,0 +1,11 @@
+appId: ee.ut.connect
+name: Reject an empty sign-in without leaving the form
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Sign in
+    timeout: 20000
+- tapOn: Sign in
+- assertVisible: Enter an email and password.
+- assertVisible: Email

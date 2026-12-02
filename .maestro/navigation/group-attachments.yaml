@@ -1,0 +1,21 @@
+appId: ee.ut.connect
+name: Group chat offers all four attachment options
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Groups
+    timeout: 20000
+- tapOn: Groups
+- extendedWaitUntil:
+    visible: .*${GROUP_NAME}.*
+    timeout: 20000
+- tapOn: .*${GROUP_NAME}.*
+- extendedWaitUntil:
+    visible: Add attachment
+    timeout: 20000
+- tapOn: Add attachment
+- assertVisible: Photos
+- assertVisible: Camera
+- assertVisible: Location
+- assertVisible: Document

@@ -1,0 +1,14 @@
+appId: ee.ut.connect
+name: Open registration and return to sign-in
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Sign in
+    timeout: 20000
+- tapOn: Create account
+- assertVisible: Display name
+- assertVisible: Username
+- tapOn: Back to sign in
+- assertVisible: Sign in
+- assertNotVisible: Display name

@@ -1,0 +1,27 @@
+appId: ee.ut.connect
+name: Persist Cool Slate after a restart
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Profile
+- scrollUntilVisible:
+    element:
+      text: 'Theme: .*'
+    direction: DOWN
+- tapOn: 'Theme: .*'
+- tapOn: Cool Slate( ✓)?
+- assertVisible: 'Theme: Cool Slate'
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Profile
+- scrollUntilVisible:
+    element:
+      text: 'Theme: .*'
+    direction: DOWN
+- assertVisible: 'Theme: Cool Slate'

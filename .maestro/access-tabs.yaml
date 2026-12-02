@@ -1,0 +1,14 @@
+appId: ee.ut.connect
+name: Access switches between empty Requests and Blocked lists
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: "Access"
+    timeout: 20000
+- tapOn: "Access"
+- assertVisible: "No pending connection requests"
+- tapOn: "Blocked"
+- assertVisible: "No blocked people"
+- tapOn: "Requests"
+- assertVisible: "No pending connection requests"

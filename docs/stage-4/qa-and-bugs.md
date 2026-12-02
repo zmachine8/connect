@@ -6,7 +6,8 @@
 |---|---|
 | Android build and static checks | The recorded local run completed the unit-test, lint, and debug build tasks successfully. The app changes were committed as `d831f3b`. |
 | Firestore emulator | Nine tests passed, including group attachment access and rejection of invalid or unauthorized writes. |
-| Device coverage | Reimo reported the app working on a phone and tablet. Feature-by-feature results and exact OS versions were not recorded. |
+| Android emulator UI | All 11 Maestro navigation flows passed on 2 December 2026. They covered username search, direct chat identity, group attachment options, group creation cancellation, Access tabs, draft preservation, and all five themes after restart. See the [JUnit report](evidence/maestro-navigation-emulator.xml). |
+| Physical devices and cross-account messaging | **Samsung Galaxy A01 Core (SM-A013G)** ran the sender batch. Both direct and group messages remained visible after restarting Connect (2/2). **Xiaomi Pad 7 (2410CRP4CG)** ran the recipient batch under the second account. Both direct and group messages were visible there (2/2). See [Samsung sender report](evidence/maestro-sender-samsung-sm-a013g.xml) and [Xiaomi recipient report](evidence/maestro-recipient-xiaomi-2410crp4cg.xml). |
 | Group camera photo | Sending initially returned `PERMISSION_DENIED`. After the updated Firestore rules were published, Reimo confirmed that sending worked. |
 | Network loss and recovery | Connections briefly showed Unavailable, then Offline. Direct chat reported that it could not resolve the Firestore host and Send was unavailable. Direct messages appeared again after reconnecting. Previously loaded group history remained visible, and the sender could initiate a send. Recipient delivery and later synchronization were not verified. |
 
@@ -20,12 +21,22 @@
 | Direct chat offline error exposes a backend hostname | Minor | Disconnect the device, then open a direct chat. Firestore’s error is shown verbatim. Restore the network and verify history returns. | Reimo Zukker | Known limitation. Recovery observed. |
 | Group send outcome while offline is unclear | Moderate | Open an already loaded group offline and tap Send. Check sender and recipient before and after reconnecting. | Reimo Zukker | Recipient verification pending. |
 
-## Checks still needed for final QA
+## Physical test devices
 
-- Record Android versions, screen sizes, and the exact build identifier for both demo devices.
-- Record results for sign-in, requests, blocking, direct and group messaging, attachments, and theme persistence. Include one denied permission and one layout check with the keyboard open.
-- Record rough launch and chat loading times and any crashes during the demo rehearsal. Independent peer feedback has not been supplied.
-- Verify group delivery after reconnection with a second signed-in device. Record the sender and recipient outcomes separately.
+| Device | Android version during QA | Display diagonal | Native resolution | Maestro role |
+|---|---|---:|---|---|
+| Samsung Galaxy A01 Core (SM-A013G) | Android 10 | 5.3 in | 720 × 1480 px | Sender |
+| Xiaomi Pad 7 (2410CRP4CG) | Android 16 | 11.2 in | 3200 × 2136 px | Recipient |
+
+Android versions are from the test devices. Display specifications are nominal panel dimensions. [Samsung display reference](https://r2.community.samsung.com/t5/Galaxy-A/D%C3%BCnden-Bug%C3%BCne-Galaxy-A-Serisi/td-p/8160959/page/2) · [Xiaomi display specifications](https://www.mi.com/global/product/xiaomi-pad-7/specs/)
+
+## Remaining QA evidence
+
+- **Final build identifier:** Record the exact final APK filename and commit.
+- **Account and permissions:** Record any remaining checks for sign-in, sending and accepting requests, blocking, and denying location permission. The emulator verified the Requests and Blocked empty states. It also checked draft preservation while dismissing the keyboard. Record any additional layout observations from the physical devices with the keyboard open.
+- **Attachments:** Group camera sending was retested successfully after the rules fix, and Maestro verified the four menu options. Record any outstanding recipient-side attachment checks on the final APK.
+- **Demo rehearsal:** Record rough launch and chat-loading times, any crashes, and any independent feedback received.
+- **Offline group messaging:** Online direct and group text delivery is verified across the two devices. The remaining check is whether a group message initiated offline arrives after reconnection. Record the sender and recipient outcomes separately.
 
 ## Analytics and crash reporting
 

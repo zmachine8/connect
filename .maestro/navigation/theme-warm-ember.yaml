@@ -1,0 +1,27 @@
+appId: ee.ut.connect
+name: Persist Warm Ember after a restart
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Profile
+- scrollUntilVisible:
+    element:
+      text: 'Theme: .*'
+    direction: DOWN
+- tapOn: 'Theme: .*'
+- tapOn: Warm Ember( ✓)?
+- assertVisible: 'Theme: Warm Ember'
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Profile
+- scrollUntilVisible:
+    element:
+      text: 'Theme: .*'
+    direction: DOWN
+- assertVisible: 'Theme: Warm Ember'

@@ -3,7 +3,7 @@
 | Evaluation requirement | Material and status |
 |---|---|
 | Updated GitHub repository and concise guides | [Project README](../../README.md), [user guide](../user-guide.md), and [developer guide](../developer-guide.md). Copy the documents into the repo and verify reviewer access. |
-| QA, device and offline coverage, security, and defect tracking | [QA evidence and bug report](qa-and-bugs.md). More detailed device, performance, and peer-test evidence is pending. |
+| QA, device and offline coverage, security, and defect tracking | [QA evidence and bug report](qa-and-bugs.md). Eleven emulator navigation flows and four physical-device messaging flows passed. The QA report lists the remaining release and offline checks. |
 | Analytics and crash reporting or approved alternative | Firebase Analytics and Crashlytics verified. See [dashboard evidence](qa-and-bugs.md#analytics-and-crash-reporting). |
 | Release-candidate APK or Android App Bundle | Debug build and device checks reported. Record the exact handoff build, verify installation on the demo devices, and attach the build through the course submission channel. |
 | App-store listing, privacy policy, and terms | [Draft listing](store-listing.md), [privacy notice](privacy-policy.md), and [terms of use](terms-of-service.md). Review against the actual candidate and add the final screenshots and icon. |
