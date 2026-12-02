@@ -31,7 +31,9 @@ fun ConnectApp(onThemeChange: (ConnectThemeStyle) -> Unit = {}) {
     val context = LocalContext.current.applicationContext
     val analytics = remember(context) { FirebaseAnalytics.getInstance(context) }
     val auth = FirebaseAuth.getInstance()
-    val startDestination = if (auth.currentUser == null) LoginDestination else UsersDestination
+    val startDestination = remember {
+        if (auth.currentUser?.isEmailVerified == true) UsersDestination else LoginDestination
+    }
     NavHost(navController = navController, startDestination = startDestination) {
         composable<LoginDestination> {
             LoginRoute {

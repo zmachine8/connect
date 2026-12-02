@@ -51,6 +51,12 @@ fun LoginRoute(onAuthenticated: () -> Unit) {
         if (viewModel.authenticated) onAuthenticated()
     }
 
+    val verificationEmail = viewModel.verificationEmail
+    if (verificationEmail != null) {
+        VerificationScreen(verificationEmail, viewModel)
+        return
+    }
+
     LoginScreen(
         creatingAccount = viewModel.creatingAccount,
         onToggleMode = viewModel::toggleMode,
@@ -67,6 +73,40 @@ fun LoginRoute(onAuthenticated: () -> Unit) {
         onSignIn = { viewModel.submit(false) },
         onCreateAccount = { viewModel.submit(true) },
     )
+}
+
+@Composable
+private fun VerificationScreen(email: String, viewModel: LoginViewModel) {
+    ConnectBackdrop(login = true) {
+        AdaptiveContent(Modifier) { compact ->
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 480.dp)
+                    .fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ConnectWordmark(compact)
+                Text("Verify your email", style = MaterialTheme.typography.headlineSmall)
+                Text("Open the verification link for $email, then return to Connect.")
+                viewModel.verificationNotice?.let { Text(it) }
+                viewModel.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (viewModel.busy) CircularProgressIndicator()
+                ConnectButton(
+                    onClick = viewModel::checkVerification,
+                    enabled = !viewModel.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Check verification") }
+                OutlinedButton(
+                    onClick = viewModel::resendVerification,
+                    enabled = !viewModel.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Send verification email") }
+                TextButton(onClick = viewModel::backToSignIn, enabled = !viewModel.busy) {
+                    Text("Back to sign in")
+                }
+            }
+        }
+    }
 }
 
 @Composable

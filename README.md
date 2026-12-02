@@ -81,7 +81,7 @@ In the manual offline check, Connections briefly showed **Unavailable**, then **
 
 Firebase Analytics and Crashlytics were verified in the diagnostics test build. See the [dashboard evidence](docs/stage-4/qa-and-bugs.md#analytics-and-crash-reporting).
 
-[Stage 4 screenshots](docs/screenshots/)
+[View Connect screenshots](docs/screenshots/)
 
 ## Architecture and state
 

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -33,6 +34,75 @@ class LoginViewModel : ViewModel() {
         private set
     var error by mutableStateOf<String?>(null)
         private set
+
+    var verificationEmail by mutableStateOf(auth.currentUser?.takeUnless { it.isEmailVerified }?.email)
+        private set
+    var verificationNotice by mutableStateOf<String?>(null)
+        private set
+
+    fun resendVerification() {
+        val user = auth.currentUser ?: return
+        if (!busy) sendVerification(user)
+    }
+
+    fun checkVerification() {
+        val user = auth.currentUser ?: return
+        if (busy) return
+        busy = true
+        error = null
+        verificationNotice = null
+        user.reload().addOnCompleteListener { result ->
+            if (!active) return@addOnCompleteListener
+            busy = false
+            val refreshedUser = auth.currentUser
+            when {
+                !result.isSuccessful -> error = "Could not check verification. Check your connection and try again."
+                refreshedUser == null || refreshedUser.uid != user.uid -> backToSignIn()
+                refreshedUser.isEmailVerified -> {
+                    busy = true
+                    loadProfile(refreshedUser, name = "", handle = "", createAccount = false)
+                }
+                else -> error = "Your email is still unverified. Open the link in your inbox, then try again."
+            }
+        }
+    }
+
+    fun backToSignIn() {
+        if (busy) return
+        auth.signOut()
+        verificationEmail = null
+        verificationNotice = null
+        creatingAccount = false
+        password = ""
+        error = null
+    }
+
+    private fun sendVerification(user: FirebaseUser) {
+        busy = true
+        error = null
+        verificationNotice = null
+        user.sendEmailVerification().addOnCompleteListener { result ->
+            if (!active) return@addOnCompleteListener
+            busy = false
+            if (result.isSuccessful) {
+                verificationNotice = "Verification email sent. Check your spam folder if it doesn’t arrive."
+            } else {
+                error = result.exception?.localizedMessage ?: "Could not send the verification email. Try again."
+            }
+        }
+    }
+
+    private fun finishSignIn(user: FirebaseUser, createAccount: Boolean) {
+        busy = false
+        password = ""
+        if (user.isEmailVerified) {
+            verificationEmail = null
+            authenticated = true
+        } else {
+            verificationEmail = user.email.orEmpty()
+            if (createAccount) sendVerification(user)
+        }
+    }
 
     fun submit(createAccount: Boolean) {
         if (busy || authenticated) return
@@ -66,61 +136,63 @@ class LoginViewModel : ViewModel() {
                 busy = false
                 error = result.exception?.localizedMessage ?: "Authentication failed. Please try again."
             } else {
-                val profile = firestore.collection("users").document(user.uid)
-                profile.get().addOnSuccessListener { existing ->
-                    if (!active) return@addOnSuccessListener
-                    if (existing.exists()) {
-                        busy = false
-                        password = ""
-                        authenticated = true
-                    } else {
-                        // Accounts made before profiles existed receive a private, neutral fallback name.
-                        val profileName = if (createAccount) name else "User ${user.uid.take(6)}"
-                        val profileData = mutableMapOf<String, Any>(
-                            "displayName" to profileName,
-                            "createdAt" to FieldValue.serverTimestamp(),
-                        )
-                        if (createAccount) {
-                            profileData["username"] = handle
-                            profileData["allowRequests"] = true
-                        }
-                        val saveTask = if (createAccount) {
-                            val usernameRef = firestore.collection("usernames").document(handle)
-                            firestore.runTransaction { transaction ->
-                                val reservation = transaction.get(usernameRef)
-                                require(!reservation.exists()) { "That username was just claimed. Sign in and choose another in Profile." }
-                                transaction.set(usernameRef, mapOf("uid" to user.uid))
-                                transaction.set(profile, profileData)
-                                null
-                            }
-                        } else profile.set(profileData)
-                        saveTask.addOnSuccessListener profileSaved@ {
-                            if (!active) return@profileSaved
-                            busy = false
-                            password = ""
-                            authenticated = true
-                        }.addOnFailureListener { exception ->
-                            if (!active) return@addOnFailureListener
-                            auth.signOut()
-                            busy = false
-                            password = ""
-                            if (createAccount && exception.hasUsernameTakenMessage()) {
-                                creatingAccount = false
-                                displayName = ""
-                                username = ""
-                                error = "That username is already taken. Your account was created. Sign in with this email, then choose a different username in Profile."
-                            } else {
-                                error = exception.localizedMessage ?: "Could not save your profile. Try signing in again."
-                            }
-                        }
+                loadProfile(user, name, handle, createAccount)
+            }
+        }
+    }
+
+    private fun loadProfile(user: FirebaseUser, name: String, handle: String, createAccount: Boolean) {
+        val profile = firestore.collection("users").document(user.uid)
+        profile.get().addOnSuccessListener { existing ->
+            if (!active) return@addOnSuccessListener
+            if (existing.exists()) {
+                finishSignIn(user, createAccount)
+            } else {
+                // Accounts made before profiles existed receive a private, neutral fallback name.
+                val profileName = if (createAccount) name else "User ${user.uid.take(6)}"
+                val profileData = mutableMapOf<String, Any>(
+                    "displayName" to profileName,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                )
+                if (createAccount) {
+                    profileData["username"] = handle
+                    profileData["allowRequests"] = true
+                }
+                val saveTask = if (createAccount) {
+                    val usernameRef = firestore.collection("usernames").document(handle)
+                    firestore.runTransaction { transaction ->
+                        val reservation = transaction.get(usernameRef)
+                        require(!reservation.exists()) { "That username was just claimed. Sign in and choose another in Profile." }
+                        transaction.set(usernameRef, mapOf("uid" to user.uid))
+                        transaction.set(profile, profileData)
+                        null
                     }
+                } else profile.set(profileData)
+                saveTask.addOnSuccessListener profileSaved@ {
+                    if (!active) return@profileSaved
+                    finishSignIn(user, createAccount)
                 }.addOnFailureListener { exception ->
                     if (!active) return@addOnFailureListener
                     auth.signOut()
+                    verificationEmail = null
                     busy = false
-                    error = exception.localizedMessage ?: "Could not load your profile. Try again."
+                    password = ""
+                    if (createAccount && exception.hasUsernameTakenMessage()) {
+                        creatingAccount = false
+                        displayName = ""
+                        username = ""
+                        error = "That username is already taken. Your account was created. Sign in with this email, then choose a different username in Profile."
+                    } else {
+                        error = exception.localizedMessage ?: "Could not save your profile. Try signing in again."
+                    }
                 }
             }
+        }.addOnFailureListener { exception ->
+            if (!active) return@addOnFailureListener
+            auth.signOut()
+            verificationEmail = null
+            busy = false
+            error = exception.localizedMessage ?: "Could not load your profile. Try again."
         }
     }
 

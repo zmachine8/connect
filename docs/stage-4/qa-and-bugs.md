@@ -30,9 +30,14 @@
 
 Android versions are from the test devices. Display specifications are nominal panel dimensions. [Samsung display reference](https://r2.community.samsung.com/t5/Galaxy-A/D%C3%BCnden-Bug%C3%BCne-Galaxy-A-Serisi/td-p/8160959/page/2) · [Xiaomi display specifications](https://www.mi.com/global/product/xiaomi-pad-7/specs/)
 
+## Final APK
+
+- **Filename:** `Connect-stage4-570b78c.apk`
+- **Source commit:** `570b78c75b828d3799f5fca3a43af1eed081df42`
+- **Verification:** Install this exact APK and confirm normal launch on both demo devices.
+
 ## Remaining QA evidence
 
-- **Final build identifier:** Record the exact final APK filename and commit.
 - **Account and permissions:** Record any remaining checks for sign-in, sending and accepting requests, blocking, and denying location permission. The emulator verified the Requests and Blocked empty states. It also checked draft preservation while dismissing the keyboard. Record any additional layout observations from the physical devices with the keyboard open.
 - **Attachments:** Group camera sending was retested successfully after the rules fix, and Maestro verified the four menu options. Record any outstanding recipient-side attachment checks on the final APK.
 - **Demo rehearsal:** Record rough launch and chat-loading times, any crashes, and any independent feedback received.
