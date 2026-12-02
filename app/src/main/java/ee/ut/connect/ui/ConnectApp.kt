@@ -1,6 +1,10 @@
 package ee.ut.connect.ui
 
+import android.os.Bundle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.google.firebase.analytics.FirebaseAnalytics
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -24,6 +28,8 @@ import kotlinx.serialization.Serializable
 @Composable
 fun ConnectApp(onThemeChange: (ConnectThemeStyle) -> Unit = {}) {
     val navController = rememberNavController()
+    val context = LocalContext.current.applicationContext
+    val analytics = remember(context) { FirebaseAnalytics.getInstance(context) }
     val auth = FirebaseAuth.getInstance()
     val startDestination = if (auth.currentUser == null) LoginDestination else UsersDestination
     NavHost(navController = navController, startDestination = startDestination) {
@@ -49,6 +55,7 @@ fun ConnectApp(onThemeChange: (ConnectThemeStyle) -> Unit = {}) {
                     else PushInstallationRepository.removeCurrentInstallation(uid, finishSignOut)
                 },
                 onUserSelected = { user ->
+                    analytics.logEvent("chat_opened", Bundle().apply { putString("chat_type", "direct") })
                     navController.navigate(
                         ChatDestination(
                             userId = user.id,
@@ -57,7 +64,10 @@ fun ConnectApp(onThemeChange: (ConnectThemeStyle) -> Unit = {}) {
                         )
                     )
                 },
-                onGroupSelected = { group -> navController.navigate(GroupChatDestination(group.id, group.name)) },
+                onGroupSelected = { group ->
+                    analytics.logEvent("chat_opened", Bundle().apply { putString("chat_type", "group") })
+                    navController.navigate(GroupChatDestination(group.id, group.name))
+                },
             )
         }
         composable<ProfileDestination> {

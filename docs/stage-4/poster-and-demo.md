@@ -8,7 +8,7 @@
 
 **Testing and fixes.** Nine Firestore emulator tests passed. Phone and tablet checks were reported. Group camera photos worked after publishing the updated rules. Direct chat recovered after a network interruption. Group delivery during an outage still needs verification.
 
-**Privacy and limits.** Conversation access is restricted by membership rules, and location sharing is user initiated. Messages lack end-to-end encryption. The current build uses manual diagnostics as the proposed alternative to analytics and crash reporting, pending instructor approval.
+**Privacy and limits.** Conversation access is restricted by membership rules, and location sharing is user initiated. Messages lack end-to-end encryption. Firebase Analytics verified direct and group chat events, and Crashlytics received an intentional test crash. See the [dashboard evidence](qa-and-bugs.md#analytics-and-crash-reporting).
 
 **Stage 4 roles.** Raigo Leesment, Development Lead. Mairon Mihkelsoo and Robin Murumets, Design Co-Leads. Reimo Zukker and Kermo Mätlik, Quality Co-Leads. Reimo also covered Product duties, implemented UI and attachment updates, and performed QA checks. Add only verified individual Stage 4 contributions to the final poster.
 

@@ -79,6 +79,8 @@ The tested app changes are recorded in commit `d831f3b`. The Android unit-test, 
 
 In the manual offline check, Connections briefly showed **Unavailable**, then **Offline**. Opening a direct chat displayed a Firestore host-resolution error, and the send button was unavailable. The group chat still displayed its previously loaded messages and accepted a send action on the device. Delivery to another device during the outage was not checked. Direct chat history appeared again after reconnecting.
 
+Firebase Analytics and Crashlytics were verified in the diagnostics test build. See the [dashboard evidence](docs/stage-4/qa-and-bugs.md#analytics-and-crash-reporting).
+
 [Stage 4 screenshots](docs/screenshots/)
 
 ## Architecture and state

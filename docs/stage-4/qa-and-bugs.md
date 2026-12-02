@@ -27,4 +27,10 @@
 - Record rough launch and chat loading times and any crashes during the demo rehearsal. Independent peer feedback has not been supplied.
 - Verify group delivery after reconnection with a second signed-in device. Record the sender and recipient outcomes separately.
 
-The reviewed build configuration includes no Firebase Analytics or Crashlytics dependency. Proposed alternative for this course build is a manual crash log using device test notes, Android Studio Logcat during reproduction, and the defect table above. Instructor approval of this alternative is pending.
+## Analytics and crash reporting
+
+After integrating both Firebase SDKs, the local Android unit-test, lint, and debug build tasks passed. On 2 December 2026, Firebase Analytics DebugView received the custom `chat_opened` event with [`chat_type=direct`](evidence/analytics-direct.png) and [`chat_type=group`](evidence/analytics-group.png). The custom event sends only the conversation type as an app-supplied parameter. Analytics also records automatic events such as app launches and sessions.
+
+[Crashlytics](evidence/crashlytics-test.png) received one intentional `RuntimeException` labeled `Connect Stage 4 Crashlytics test` from `MainActivity.onCreate` in version 0.1.0. This verifies crash reporting from the temporary test build. The dashboard percentages reflect the test window and do not measure release stability.
+
+Before sharing the candidate APK, remove the temporary crash trigger, rebuild, and verify normal launch on the demo devices.
