@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="Pixel_6" tests="11" failures="0" time="187.901" timestamp="2026-12-02T17:13:02">
+    <testcase id="Persist Autumn Library after a restart" name="Persist Autumn Library after a restart" classname="Persist Autumn Library after a restart" file=".maestro/navigation/theme-autumn-library.yaml" time="20.773" timestamp="2026-12-02T17:13:02" status="SUCCESS"/>
+    <testcase id="Persist Twilight Courtyard after a restart" name="Persist Twilight Courtyard after a restart" classname="Persist Twilight Courtyard after a restart" file=".maestro/navigation/theme-twilight-courtyard.yaml" time="18.883" timestamp="2026-12-02T17:13:23" status="SUCCESS"/>
+    <testcase id="Persist Sunny Campus after a restart" name="Persist Sunny Campus after a restart" classname="Persist Sunny Campus after a restart" file=".maestro/navigation/theme-sunny-campus.yaml" time="19.53" timestamp="2026-12-02T17:13:42" status="SUCCESS"/>
+    <testcase id="Group chat offers all four attachment options" name="Group chat offers all four attachment options" classname="Group chat offers all four attachment options" file=".maestro/navigation/group-attachments.yaml" time="13.476" timestamp="2026-12-02T17:14:01" status="SUCCESS"/>
+    <testcase id="Persist Cool Slate after a restart" name="Persist Cool Slate after a restart" classname="Persist Cool Slate after a restart" file=".maestro/navigation/theme-cool-slate.yaml" time="19.097" timestamp="2026-12-02T17:14:15" status="SUCCESS"/>
+    <testcase id="Cancel group creation and return to existing groups" name="Cancel group creation and return to existing groups" classname="Cancel group creation and return to existing groups" file=".maestro/navigation/create-group-cancel.yaml" time="13.224" timestamp="2026-12-02T17:14:34" status="SUCCESS"/>
+    <testcase id="Hide the keyboard and preserve the unsent draft" name="Hide the keyboard and preserve the unsent draft" classname="Hide the keyboard and preserve the unsent draft" file=".maestro/navigation/draft-and-keyboard.yaml" time="28.177" timestamp="2026-12-02T17:14:47" status="SUCCESS"/>
+    <testcase id="Search by username prefix and open matching chat" name="Search by username prefix and open matching chat" classname="Search by username prefix and open matching chat" file=".maestro/navigation/search-connection.yaml" time="13.833" timestamp="2026-12-02T17:15:15" status="SUCCESS"/>
+    <testcase id="Direct chat shows the contact name and username" name="Direct chat shows the contact name and username" classname="Direct chat shows the contact name and username" file=".maestro/navigation/direct-chat.yaml" time="10.453" timestamp="2026-12-02T17:15:29" status="SUCCESS"/>
+    <testcase id="Access switches between empty Requests and Blocked lists" name="Access switches between empty Requests and Blocked lists" classname="Access switches between empty Requests and Blocked lists" file=".maestro/navigation/access-tabs.yaml" time="11.508" timestamp="2026-12-02T17:15:39" status="SUCCESS"/>
+    <testcase id="Persist Warm Ember after a restart" name="Persist Warm Ember after a restart" classname="Persist Warm Ember after a restart" file=".maestro/navigation/theme-warm-ember.yaml" time="18.906" timestamp="2026-12-02T17:15:51" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

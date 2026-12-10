@@ -10,4 +10,6 @@ data class ChatMessage(
     val documentMimeType: String? = null,
     val latitude: Double? = null,
     val longitude: Double? = null,
+    val senderName: String? = null,
+    val pending: Boolean = false,
 )

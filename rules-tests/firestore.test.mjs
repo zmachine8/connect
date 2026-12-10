@@ -141,6 +141,29 @@ try {
     await assertSucceeds(bob.doc('groups/crew/messages/reply').set({
       senderId: 'bob', senderName: 'bob', text: 'Thanks', createdAt: stamp(),
     }));
+    const photo = { type: 'image', imageBytes: firebase.firestore.Blob.fromUint8Array(new Uint8Array([1, 2, 3])) };
+    const attachments = {
+      photo,
+      document: {
+        type: 'document', text: 'Notes', documentName: 'notes.txt', documentMimeType: 'text/plain',
+        documentBytes: photo.imageBytes,
+      },
+      location: { type: 'location', latitude: 58.38, longitude: 26.72 },
+    };
+    const groupMessage = (db, id) => db.doc(`groups/crew/messages/${id}`);
+    const bobMessage = (content) => ({ senderId: 'bob', senderName: 'bob', createdAt: stamp(), ...content });
+    for (const [id, content] of Object.entries(attachments)) {
+      await assertSucceeds(groupMessage(bob, id).set(bobMessage(content)));
+      await assertSucceeds(groupMessage(alice, id).get());
+      await assertFails(groupMessage(outsider, id).get());
+    }
+    await assertFails(groupMessage(bob, 'bad-location').set(bobMessage({ ...attachments.location, latitude: 91 })));
+    await assertFails(groupMessage(bob, 'bad-document').set(bobMessage({ ...attachments.document, documentName: '' })));
+    await assertFails(groupMessage(bob, 'extra-field').set(bobMessage({ ...photo, extra: true })));
+    await assertFails(groupMessage(bob, 'forged-name').set(bobMessage({ ...photo, senderName: 'alice' })));
+    await assertFails(groupMessage(outsider, 'outsider-photo').set({
+      ...photo, senderId: 'charlie', senderName: 'charlie', createdAt: stamp(),
+    }));
     await assertFails(bob.doc('groups/crew/messages/forged').set({
       senderId: 'alice', senderName: 'alice', text: 'Forged sender', createdAt: stamp(),
     }));
@@ -149,6 +172,13 @@ try {
     }));
     await assertFails(bob.doc('groups/crew').update({ memberIds: ['alice', 'bob', 'charlie'] }));
     await assertFails(outsider.doc('groups/crew').get());
+    await assertFails(bob.doc('groups/crew').update({ memberIds: ['alice'] }));
+    await assertFails(alice.doc('groups/crew').update({ memberIds: ['bob'] }));
+    await assertFails(alice.doc('groups/crew').update({ memberIds: ['alice', 'bob', 'bob'] }));
+    await assertFails(alice.doc('groups/crew').update({ memberIds: ['alice', 'charlie'] }));
+    await assertSucceeds(alice.doc('groups/crew').update({ memberIds: ['alice'] }));
+    await assertFails(bob.doc('groups/crew').get());
+    await assertFails(groupMessage(bob, 'reply').get());
 
     await assertSucceeds(alice.doc('groups/created-by-alice').set({
       name: 'New Group', memberIds: ['alice'], createdBy: 'alice', createdAt: stamp(),

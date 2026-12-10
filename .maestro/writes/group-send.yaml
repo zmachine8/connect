@@ -1,0 +1,39 @@
+appId: ee.ut.connect
+name: Send group text and verify it after restarting
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Groups
+- extendedWaitUntil:
+    visible: .*${GROUP_NAME}.*
+    timeout: 20000
+- tapOn: .*${GROUP_NAME}.*
+- extendedWaitUntil:
+    visible: Add attachment
+    timeout: 20000
+- tapOn: Message
+- inputText: QA group ${RUN_ID}
+- tapOn: Send message
+- extendedWaitUntil:
+    visible: Message
+    timeout: 20000
+- assertVisible: QA group ${RUN_ID}
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Groups
+- extendedWaitUntil:
+    visible: .*${GROUP_NAME}.*
+    timeout: 20000
+- tapOn: .*${GROUP_NAME}.*
+- extendedWaitUntil:
+    visible: Add attachment
+    timeout: 20000
+- extendedWaitUntil:
+    visible: QA group ${RUN_ID}
+    timeout: 20000

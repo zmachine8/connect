@@ -1,0 +1,24 @@
+appId: ee.ut.connect
+name: Hide the keyboard and preserve the unsent draft
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Connections
+- extendedWaitUntil:
+    visible: .*${CONTACT_NAME}.*
+    timeout: 20000
+- tapOn: .*${CONTACT_NAME}.*
+- assertVisible: '@${CONTACT_USERNAME}'
+- tapOn: Message
+- inputText: Maestro draft
+- tapOn: Add attachment
+- assertVisible: Photos
+- back
+- assertVisible: Maestro draft
+- assertVisible: '@${CONTACT_USERNAME}'
+- tapOn: Maestro draft
+- eraseText
+- assertVisible: Message

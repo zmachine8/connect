@@ -1,6 +1,51 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function validChatContent(data, keys) {
+      return (
+        (keys.hasAll(['senderId', 'type', 'text', 'createdAt'])
+          && keys.hasOnly(['senderId', 'type', 'text', 'createdAt'])
+          && data.type == 'text'
+          && data.text is string
+          && data.text.size() > 0
+          && data.text.size() <= 2000)
+        ||
+        (keys.hasAll(['senderId', 'type', 'imageBytes', 'createdAt'])
+          && keys.hasOnly(['senderId', 'type', 'imageBytes', 'text', 'createdAt'])
+          && data.type == 'image'
+          && data.imageBytes is bytes
+          && data.imageBytes.size() > 0
+          && data.imageBytes.size() <= 200000
+          && (!('text' in data)
+            || (data.text is string && data.text.size() <= 2000)))
+        ||
+        (keys.hasAll(['senderId', 'type', 'documentName', 'documentMimeType', 'documentBytes', 'text', 'createdAt'])
+          && keys.hasOnly(['senderId', 'type', 'documentName', 'documentMimeType', 'documentBytes', 'text', 'createdAt'])
+          && data.type == 'document'
+          && data.documentName is string
+          && data.documentName.size() > 0
+          && data.documentName.size() <= 120
+          && data.documentMimeType is string
+          && data.documentMimeType.size() > 0
+          && data.documentMimeType.size() <= 100
+          && data.documentBytes is bytes
+          && data.documentBytes.size() > 0
+          && data.documentBytes.size() <= 200000
+          && data.text is string
+          && data.text.size() <= 2000)
+        ||
+        (keys.hasAll(['senderId', 'type', 'latitude', 'longitude', 'createdAt'])
+          && keys.hasOnly(['senderId', 'type', 'latitude', 'longitude', 'createdAt'])
+          && data.type == 'location'
+          && data.latitude is number
+          && data.longitude is number
+          && data.latitude >= -90
+          && data.latitude <= 90
+          && data.longitude >= -180
+          && data.longitude <= 180)
+      );
+    }
+
     match /users/{userId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
@@ -93,6 +138,7 @@ service cloud.firestore {
       function validMembers() {
         let members = request.resource.data.memberIds;
         return members.size() >= 1 && members.size() <= 10
+          && members.toSet().size() == members.size()
           && request.auth.uid in members;
       }
       allow get, list: if member();
@@ -112,9 +158,13 @@ service cloud.firestore {
         && request.auth.uid == resource.data.createdBy
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
         && request.resource.data.memberIds is list
-        && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
-        && request.resource.data.memberIds.hasAll(resource.data.memberIds)
-        && validMembers();
+        && validMembers()
+        && (
+          (request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+            && request.resource.data.memberIds.hasAll(resource.data.memberIds))
+          || (request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+            && resource.data.memberIds.hasAll(request.resource.data.memberIds))
+        );
       allow delete: if false;
       match /messages/{messageId} {
         function groupMember() {
@@ -123,16 +173,19 @@ service cloud.firestore {
         }
         allow get, list: if groupMember();
         allow create: if groupMember()
-          && request.resource.data.keys().hasAll(['senderId', 'senderName', 'text', 'createdAt'])
-          && request.resource.data.keys().hasOnly(['senderId', 'senderName', 'text', 'createdAt'])
+          && request.resource.data.keys().hasAll(['senderId', 'senderName', 'createdAt'])
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.senderName is string
           && request.resource.data.senderName.size() <= 40
           && request.resource.data.senderName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.displayName
-          && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 2000
-          && request.resource.data.createdAt == request.time;
+          && request.resource.data.createdAt == request.time
+          && (
+            (request.resource.data.keys().hasOnly(['senderId', 'senderName', 'text', 'createdAt'])
+              && request.resource.data.text is string
+              && request.resource.data.text.size() > 0
+              && request.resource.data.text.size() <= 2000)
+            || validChatContent(request.resource.data, request.resource.data.keys().removeAll(['senderName']))
+          );
         allow update, delete: if false;
       }
     }
@@ -251,48 +304,7 @@ service cloud.firestore {
         allow create: if isParticipant() && conversationUnblocked()
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.createdAt == request.time
-          && (
-            (request.resource.data.keys().hasAll(['senderId', 'type', 'text', 'createdAt'])
-              && request.resource.data.keys().hasOnly(['senderId', 'type', 'text', 'createdAt'])
-              && request.resource.data.type == 'text'
-              && request.resource.data.text is string
-              && request.resource.data.text.size() > 0
-              && request.resource.data.text.size() <= 2000)
-            ||
-            (request.resource.data.keys().hasAll(['senderId', 'type', 'imageBytes', 'createdAt'])
-              && request.resource.data.keys().hasOnly(['senderId', 'type', 'imageBytes', 'text', 'createdAt'])
-              && request.resource.data.type == 'image'
-              && request.resource.data.imageBytes is bytes
-              && request.resource.data.imageBytes.size() > 0
-              && request.resource.data.imageBytes.size() <= 200000
-              && (!('text' in request.resource.data)
-                || (request.resource.data.text is string && request.resource.data.text.size() <= 2000)))
-            ||
-            (request.resource.data.keys().hasAll(['senderId', 'type', 'documentName', 'documentMimeType', 'documentBytes', 'text', 'createdAt'])
-              && request.resource.data.keys().hasOnly(['senderId', 'type', 'documentName', 'documentMimeType', 'documentBytes', 'text', 'createdAt'])
-              && request.resource.data.type == 'document'
-              && request.resource.data.documentName is string
-              && request.resource.data.documentName.size() > 0
-              && request.resource.data.documentName.size() <= 120
-              && request.resource.data.documentMimeType is string
-              && request.resource.data.documentMimeType.size() > 0
-              && request.resource.data.documentMimeType.size() <= 100
-              && request.resource.data.documentBytes is bytes
-              && request.resource.data.documentBytes.size() > 0
-              && request.resource.data.documentBytes.size() <= 200000
-              && request.resource.data.text is string
-              && request.resource.data.text.size() <= 2000)
-            ||
-            (request.resource.data.keys().hasAll(['senderId', 'type', 'latitude', 'longitude', 'createdAt'])
-              && request.resource.data.keys().hasOnly(['senderId', 'type', 'latitude', 'longitude', 'createdAt'])
-              && request.resource.data.type == 'location'
-              && request.resource.data.latitude is number
-              && request.resource.data.longitude is number
-              && request.resource.data.latitude >= -90
-              && request.resource.data.latitude <= 90
-              && request.resource.data.longitude >= -180
-              && request.resource.data.longitude <= 180)
-          );
+          && validChatContent(request.resource.data, request.resource.data.keys());
         allow update, delete: if false;
       }
     }

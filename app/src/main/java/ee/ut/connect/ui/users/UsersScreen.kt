@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -24,6 +24,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.painterResource
+import ee.ut.connect.R
 import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
@@ -33,8 +36,8 @@ import ee.ut.connect.data.repository.ContactRequest
 import ee.ut.connect.data.repository.PeopleRepository
 import ee.ut.connect.data.repository.PeopleSnapshot
 import ee.ut.connect.ui.theme.AdaptiveContent
-import ee.ut.connect.ui.theme.CopperDivider
-import ee.ut.connect.ui.theme.FantasyBackdrop
+import ee.ut.connect.ui.theme.ConnectDivider
+import ee.ut.connect.ui.theme.ConnectBackdrop
 import ee.ut.connect.ui.theme.InitialAvatar
 
 private enum class PeopleSection(val title: String) { CONNECTIONS("Connections"), GROUPS("Groups"), ACCESS("Access") }
@@ -97,7 +100,7 @@ fun UsersScreen(
     LaunchedEffect(statusMessage) {
         if (statusMessage != null) { delay(3000); onClearMessage() }
     }
-    FantasyBackdrop {
+    ConnectBackdrop {
         AdaptiveContent(modifier) { compact ->
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxSize()
                 .padding(if (compact) 8.dp else 20.dp)
@@ -109,10 +112,10 @@ fun UsersScreen(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("People", style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { focusManager.clearFocus(); onOpenProfile() }) { Text("Profile") }
-                    TextButton(onClick = { focusManager.clearFocus(); onSignOut() }) { Text("Sign out") }
+                    TextButton(onClick = { focusManager.clearFocus(); onOpenProfile() }) { Text("Profile", fontSize = 16.sp) }
+                    TextButton(onClick = { focusManager.clearFocus(); onSignOut() }) { Text("Sign out", fontSize = 16.sp) }
                 }
-                CopperDivider(Modifier.padding(top = if (compact) 0.dp else 8.dp, bottom = if (compact) 4.dp else 12.dp))
+                ConnectDivider(Modifier.padding(top = if (compact) 0.dp else 8.dp, bottom = if (compact) 4.dp else 12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Find people", style = MaterialTheme.typography.titleMedium)
                     TextButton(onClick = {
@@ -121,7 +124,7 @@ fun UsersScreen(
                         val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT,
                             "Join me on Connect. Install Connect, create an account, and search for my username in the People screen.") }
                         context.startActivity(Intent.createChooser(intent, "Invite someone to Connect"))
-                    }) { Text("Invite") }
+                    }) { Text("Invite", fontSize = 16.sp) }
                 }
                 OutlinedTextField(value = query, onValueChange = { query = it; if (it.isBlank()) onClearSearch() else onSearch(it) },
                     label = { Text("Search by username") }, placeholder = { Text("Search all users by username") }, singleLine = true,
@@ -139,22 +142,35 @@ fun UsersScreen(
                             PeopleSection.GROUPS -> groupUnread
                             PeopleSection.ACCESS -> requestCount
                         }
-                        TextButton(onClick = { focusManager.clearFocus(); section = item; query = ""; onClearSearch() }, modifier = Modifier.weight(1f)) {
+                        val selected = section == item
+                        TextButton(
+                            onClick = { focusManager.clearFocus(); section = item; query = ""; onClearSearch() },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+                            colors = ButtonDefaults.textButtonColors(
+                                containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer
+                                    else Color.Transparent,
+                            ),
+                        ) {
                             Text(item.title,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = if (section == item) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (section == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1, softWrap = false)
+                                style = MaterialTheme.typography.labelLarge,
+                                fontSize = 15.sp,
+                                textAlign = TextAlign.Center,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                                    else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2)
                             if (count > 0) { Spacer(Modifier.width(4.dp)); UnreadBadge(count) }
                         }
                     }
                 }
                 if (section == PeopleSection.ACCESS && query.isBlank()) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         AccessSection.entries.forEachIndexed { index, item ->
-                            if (index > 0) Text("|", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (index > 0) Text("|", fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             TextButton(onClick = { accessSection = item }) {
                                 Text(item.title,
+                                    fontSize = 16.sp,
                                     fontWeight = if (accessSection == item) FontWeight.SemiBold else FontWeight.Normal,
                                     color = if (accessSection == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     maxLines = 1, softWrap = false)
@@ -207,9 +223,9 @@ fun UsersScreen(
                                         verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         items(groups, key = { it.id }) { group ->
-                                            Surface(onClick = { onGroupSelected(group) }, shape = CutCornerShape(8.dp),
+                                            Surface(onClick = { onGroupSelected(group) }, shape = MaterialTheme.shapes.medium,
                                                 color = MaterialTheme.colorScheme.surface.copy(alpha = .96f),
-                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .6f))) {
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))) {
                                                 Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                                                     Text(group.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                                                     if (group.unreadCount > 0) UnreadBadge(group.unreadCount)
@@ -249,8 +265,8 @@ fun UsersScreen(
 private fun UserRow(user: ConnectUser, connected: Boolean, pending: Boolean, blocked: Boolean,
                     onMessage: (ConnectUser) -> Unit, onConnect: (ConnectUser) -> Unit, onBlock: (String) -> Unit,
                     onUnblock: (String) -> Unit = {}) {
-    Surface(shape = CutCornerShape(8.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .96f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .6f))) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = .96f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))) {
         Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             InitialAvatar(user.displayName, Modifier.size(42.dp))
             Column(Modifier.weight(1f)) {
@@ -259,7 +275,7 @@ private fun UserRow(user: ConnectUser, connected: Boolean, pending: Boolean, blo
                     PresenceLabel(user.isOnline)
                     if (user.unreadCount > 0) UnreadBadge(user.unreadCount)
                 }
-                if (user.username.isNotBlank()) Text("@${user.username}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (user.username.isNotBlank()) Text("@${user.username}", style = MaterialTheme.typography.bodyMedium, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             when { blocked -> TextButton(onClick = { onUnblock(user.id) }) { Text("Unblock") }
                 connected -> Button(onClick = { onMessage(user) }) { Text("Message") }
@@ -283,9 +299,10 @@ private fun SearchUserRow(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var chooseGroup by remember { mutableStateOf(false) }
-    Surface(shape = CutCornerShape(8.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .96f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .6f))) {
-        Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (connected) .82f else .96f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))) {
+        val rowModifier = if (connected) Modifier.clickable { onMessage(user) } else Modifier
+        Row(rowModifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             InitialAvatar(user.displayName, Modifier.size(42.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -293,15 +310,21 @@ private fun SearchUserRow(
                     PresenceLabel(user.isOnline)
                     if (user.unreadCount > 0) UnreadBadge(user.unreadCount)
                 }
-                if (user.username.isNotBlank()) Text("@${user.username}", style = MaterialTheme.typography.labelMedium,
+                if (user.username.isNotBlank()) Text("@${user.username}", style = MaterialTheme.typography.bodyMedium, fontSize = 15.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box {
-                TextButton(onClick = { menuExpanded = true }) { Text("⋮") }
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_connect_more),
+                        contentDescription = "More options for ${user.displayName}",
+                    )
+                }
                 DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                    if (connected) DropdownMenuItem(text = { Text("Message") }, onClick = { menuExpanded = false; onMessage(user) })
-                    else if (pending) DropdownMenuItem(text = { Text("Request pending") }, enabled = false, onClick = {})
-                    else DropdownMenuItem(text = { Text("Connect") }, onClick = { menuExpanded = false; onConnect(user) })
+                    if (!connected) {
+                        if (pending) DropdownMenuItem(text = { Text("Request pending") }, enabled = false, onClick = {})
+                        else DropdownMenuItem(text = { Text("Connect") }, onClick = { menuExpanded = false; onConnect(user) })
+                    }
                     DropdownMenuItem(text = { Text("Add to group") }, enabled = groups.isNotEmpty(), onClick = {
                         menuExpanded = false; chooseGroup = groups.isNotEmpty()
                     })
@@ -329,7 +352,8 @@ private fun SearchUserRow(
 private fun PresenceLabel(isOnline: Boolean?) {
     Text(
         text = when (isOnline) { true -> "Online"; false -> "Offline"; null -> "Unavailable" },
-        style = MaterialTheme.typography.labelSmall,
+        style = MaterialTheme.typography.labelLarge,
+        fontSize = 14.sp,
         color = when (isOnline) {
             true -> Color(0xFF83D18A)
             false -> Color(0xFFE88A82)
@@ -352,8 +376,8 @@ private fun UnreadBadge(count: Int) {
 
 @Composable
 private fun RequestRow(request: ContactRequest, onRespond: (ContactRequest, Boolean) -> Unit) {
-    Surface(shape = CutCornerShape(8.dp), color = MaterialTheme.colorScheme.surface.copy(alpha = .96f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .6f))) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface.copy(alpha = .96f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f))) {
         Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             InitialAvatar(request.senderName, Modifier.size(44.dp))
             Column(Modifier.weight(1f)) {

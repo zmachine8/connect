@@ -6,7 +6,7 @@ Login and Profile own their observable Compose state in screen-scoped ViewModels
 
 - Login fields, mode, progress and authentication result survive rotation in LoginViewModel. Passwords are not written to saved state. Login fields reset after process death.
 - ProfileViewModel owns the profile listener and removes it when cleared. An edited name and its dirty flag use SavedStateHandle. Incoming snapshots do not overwrite an unsaved edit. Saving is disabled while the initial profile is loading.
-- ChatViewModel saves its text draft in SavedStateHandle, including clearing it after successful sends. Messages reload from Firestore; sending/uploading flags are not restored after process death.
+- In direct and group chat, the shared ChatViewModel saves its text draft in SavedStateHandle, including clearing it after successful sends. Messages reload from Firestore; sending/uploading flags are not restored after process death.
 - AttachmentViewModel retains selections across rotation. Photo/document bytes use private cache files, with paths and document metadata in SavedStateHandle. The pending camera path is also saved so a restored camera result can find its file. Files are removed when cancelled, replaced, sent successfully, or the attachment ViewModel is cleared. Android can evict cache files; restoration is best effort.
 - Small transient state, such as the attachment menu, remains local to Compose.
 
@@ -27,4 +27,4 @@ Run `./gradlew testDebugUnitTest lintDebug assembleDebug` and the existing Fires
 
 ## Related UI updates
 
-AdaptiveContent measures usable height after system bars and keyboard insets. Below 480 dp, screens use compact spacing; forms have maximum widths, chat previews shrink, and the message field uses one line. Create-account mode has a top return control and Android Back handling when authentication is not busy. These are layout/navigation improvements, separate from state lifetime.
+AdaptiveContent measures usable height after system bars and keyboard insets. Below 480 dp, screens use compact spacing; forms have maximum widths, chat previews shrink, and the message field uses one line. Create-account mode offers a return-to-sign-in action and Android Back handling while authentication is idle. Both chat types keep the header visible in the compact keyboard layout. These are layout/navigation improvements, separate from state lifetime.

@@ -1,0 +1,16 @@
+appId: ee.ut.connect
+name: Direct chat shows the contact name and username
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Connections
+- extendedWaitUntil:
+    visible: .*${CONTACT_NAME}.*
+    timeout: 20000
+- tapOn: .*${CONTACT_NAME}.*
+- assertVisible: Back
+- assertVisible: ${CONTACT_NAME}
+- assertVisible: '@${CONTACT_USERNAME}'

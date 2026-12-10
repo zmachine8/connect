@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="R58N71C530F" tests="2" failures="0" time="160.255" timestamp="2026-12-02T17:39:16">
+    <testcase id="Send group text and verify it after restarting" name="Send group text and verify it after restarting" classname="Send group text and verify it after restarting" file=".maestro/writes/group-send.yaml" time="82.441" timestamp="2026-12-02T17:39:16" status="SUCCESS"/>
+    <testcase id="Send direct text and verify it after restarting" name="Send direct text and verify it after restarting" classname="Send direct text and verify it after restarting" file=".maestro/writes/direct-send.yaml" time="77.8" timestamp="2026-12-02T17:40:38" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

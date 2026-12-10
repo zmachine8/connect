@@ -1,8 +1,8 @@
 # Connect
 
-Connect is a native Android course prototype for private one-to-one communication. The main flow is **sign in or create an account → People → Chat → send text or an attachment**.
+Connect is a native Android course prototype for username-based direct and group messaging without sharing a phone number. The main flow is **sign in or create an account → People → Chat → send text or an attachment**.
 
-## Current state: Stage 3 / Build and integration
+## Stage 4 · Test & Launch
 
 The project timeline and learning across all course weeks and stages are summarized in [the course and project progress report](docs/course-progress-report.md).
 
@@ -12,26 +12,26 @@ Implemented in the current source:
 - Firestore profiles, connection requests and username-prefix search across registered users, with existing connections sorted first;
 - connection requests, accepting or declining requests, and a user-controlled block list;
 - editing your display name and unique username, with a setting to close incoming connection requests;
-- group creation with existing connections and persistent group text chat;
+- group creation with existing connections and persistent group chat with photos, camera capture, location and documents;
 - live Online/Offline labels for people, requests and search results, using Firebase Realtime Database presence;
 - dot indicators for unread one-to-one and group conversations, cleared when the conversation is opened;
 - optional Firebase Cloud Messaging push notification function source (deployment requires Blaze);
 - deterministic private conversations and persistent text messages;
 - camera/gallery photo selection, preview and captions;
-- document sharing up to 200,000 bytes and one approximate location per share action;
-- selectable Dark Fantasy, Light and Midnight themes, with the choice saved in Preferences DataStore;
-- licensed Cinzel/Lato fonts and adaptive launcher icon;
+- document sharing up to 200,000 bytes and one location fix per share action with an accuracy estimate before sending;
+- selectable Warm Ember, Cool Slate, Sunny Campus, Autumn Library and Twilight Courtyard themes, with the choice saved in Preferences DataStore;
+- Lato typography, a faceted launcher icon, and a branded launch screen;
 - compact layouts based on available height, including keyboard insets;
 - screen ViewModels, saved chat/profile drafts and attachment cache references;
 - Android CI for unit tests, lint and debug builds, plus separate Firestore emulator rules tests.
 
-This is a prototype, not a finished release. Only the latest 30 direct messages are loaded; there is no pagination, profile-photo upload or end-to-end encryption. In-app unread dots use Firestore listeners and do not require Cloud Functions, but they update only while Connect is running or when it next opens. Android push delivery requires deploying the optional Cloud Functions described in [message notifications setup](docs/message-notifications-setup.md), which requires Blaze. The invite action opens Android's share sheet with an install-and-connect message, but the app has no public distribution link yet. See [integration and limitations](CONNECT-INTEGRATION.md).
+Connect is a course prototype. Direct chats load the latest 30 messages. Chat history pagination, uploaded profile photos, and end-to-end encryption are outside the current scope. In-app unread indicators use Firestore listeners. Optional Android push notifications require deploying the Cloud Functions on Blaze. The invitation uses Android’s share sheet and currently has no public download link. See [integration and limitations](CONNECT-INTEGRATION.md).
 
 ## People, usernames, and groups
 
-The People screen has Connections, Groups, and Access. Access contains Requests and Blocked tabs, with Requests selected by default. Dot indicators mark unread direct/group conversations and incoming requests. Find people searches registered usernames by prefix, with existing connections sorted before other results. New accounts choose a username during registration; existing accounts can claim one in Profile. Groups can be created before members are added, and members can be selected from search results. Group chats have persistent text messages.
+The People screen has Connections, Groups, and Access. Access contains Requests and Blocked tabs, with Requests selected by default. Dot indicators mark unread direct/group conversations and incoming requests. Find people searches registered usernames by prefix, with existing connections sorted before other results. New accounts choose a username during registration; existing accounts can claim one in Profile. Groups can be created before members are added. Open the Members icon in a group chat to see its members and owner. Owners can add by username and remove members there. Group chats support text, photos, camera capture, location and documents. Publish the updated Firestore rules before testing owner-only member removal or group attachments.
 
-Profile includes display name, username, a setting to close incoming connection requests, theme selection, and Firebase password-reset email. The Firestore schema adds `/usernames/{lowercaseUsername}`, `/groups/{groupId}`, and `/groups/{groupId}/messages/{messageId}`. Publish the updated `firestore.rules` in Firebase Console before using usernames, request privacy, or group chats. Group membership is selected from the creator's connections in the app; group records cannot be edited or deleted from the client yet.
+Profile includes display name, username, a setting to close incoming connection requests, theme selection, and Firebase password-reset email. The Firestore schema adds `/usernames/{lowercaseUsername}`, `/groups/{groupId}`, and `/groups/{groupId}/messages/{messageId}`. Publish the updated `firestore.rules` in Firebase Console before using usernames, request privacy, or group chats. The Sign In screen also links to the password reset form.
 
 ## Build and run
 
@@ -67,17 +67,45 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk npm test
 
 These tests use the `demo-connect` emulator project, not production data. They run separately from Android CI.
 
+## Final documentation
+
+- [User guide](docs/user-guide.md)
+- [Developer guide](docs/developer-guide.md)
+- [Stage 4 submission checklist](docs/stage-4/README.md)
+
+## Stage 4 verification
+
+The tested app changes are recorded in commit `d831f3b`. The Android unit-test, lint, and debug build tasks completed successfully in the recorded local run, and all nine Firestore emulator rules tests passed. Manual checks were carried out on an Android phone and tablet. Group camera sharing was retested successfully after the updated rules were published to the live Firebase project.
+
+In the manual offline check, Connections briefly showed **Unavailable**, then **Offline**. Opening a direct chat displayed a Firestore host-resolution error, and the send button was unavailable. The group chat still displayed its previously loaded messages and accepted a send action on the device. Delivery to another device during the outage was not checked. Direct chat history appeared again after reconnecting.
+
+Firebase Analytics and Crashlytics were verified in the diagnostics test build. See the [dashboard evidence](docs/stage-4/qa-and-bugs.md#analytics-and-crash-reporting).
+
+[View Connect screenshots](docs/screenshots/)
+
 ## Architecture and state
 
 - [Current architecture](docs/architecture.md)
 - [State lifetime and recreation checks](docs/state-management.md)
 - [Test procedure and evidence](docs/testing.md)
 
-Compose renders observable state. Users and Chat use Firebase repositories. Login and Profile own Firebase operations directly in their ViewModels; repository extraction remains a maintainability improvement. Camera, pickers, location and external file opening remain at the Android/UI boundary. This accurately describes the implementation; it does not claim every Firebase access already follows an interface-based repository layer.
+Compose renders observable state. Users and Chat use Firebase repositories. Login and Profile own Firebase operations directly in their ViewModels; repository extraction remains a maintainability improvement. Camera, pickers, location and external file opening remain at the Android/UI boundary.
 
 ## Team and workflow
 
 Raigo Leesment, Mairon Mihkelsoo, Robin Murumets, Kermo Mätlik and Reimo Zukker.
+
+### Stage 4 responsibilities
+
+| Role | Member(s) |
+|---|---|
+| Development Lead | Raigo Leesment |
+| Design Co-Leads | Mairon Mihkelsoo and Robin Murumets |
+| Quality Co-Leads | Reimo Zukker and Kermo Mätlik |
+
+Reimo also covers Product duties, including prioritizing release fixes. His Stage 4 work includes UI and theme polish, group attachments, Firestore rules verification, and device testing.
+
+These assignments complete each member’s individual role rotation. Stage 4 has two shared roles because Product was shared in both Stages 2 and 3.
 
 ### Stage 3 responsibilities
 
@@ -88,7 +116,7 @@ Raigo Leesment, Mairon Mihkelsoo, Robin Murumets, Kermo Mätlik and Reimo Zukker
 | Development Lead | Mairon Mihkelsoo |
 | Quality Lead | Robin Murumets |
 
-Each member has one Stage 3 role, and nobody repeats their Stage 1 or Stage 2 role. After Stage 3, Reimo Zukker will be the Quality Lead for Stage 4. Other Stage 4 assignments have not yet been set. Members contribute across implementation, testing, and peer review. Develop on feature branches, run checks, request peer review, and merge through a pull request.
+The [course and project progress report](docs/course-progress-report.md) records the team’s earlier work. Develop on feature branches, run checks, request peer review, and merge through a pull request.
 
 ### Previous stage roles
 
@@ -112,4 +140,10 @@ Each member has one Stage 3 role, and nobody repeats their Stage 1 or Stage 2 ro
 
 ## Assets and attribution
 
-Cinzel and Lato font licence files are in `docs/font-licenses/`. The launcher icon was authored as Android vectors with AI assistance. The fantasy backgrounds were added during the design work; record their generation/source and applicable use rights before release. AI-assisted changes must be understood, reviewed and tested by the team.
+- **Connect logo:** The faceted C artwork was generated with ChatGPT from Reimo Zukker’s design brief. Reimo adapted it for the Android launcher icon, splash screen, and sign-in screen.
+- **Theme backgrounds:** The five landscape and campus illustrations were generated with ChatGPT from Reimo Zukker’s design briefs and integrated into the theme picker and app backgrounds.
+- **Fonts:** Lato is used in the current UI. Licence files for Lato and the earlier Cinzel font are in [docs/font-licenses](docs/font-licenses/).
+
+## Contact
+
+Reimo Zukker · rzukker@outlook.com

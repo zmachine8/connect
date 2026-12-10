@@ -1,15 +1,20 @@
 package ee.ut.connect.ui.profile
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material3.MaterialTheme
-import ee.ut.connect.ui.theme.EmberButton
-import ee.ut.connect.ui.theme.fantasyFieldColors
-import androidx.compose.foundation.shape.CutCornerShape
+import ee.ut.connect.ui.theme.ConnectButton
+import ee.ut.connect.ui.theme.connectFieldColors
 import ee.ut.connect.ui.theme.AdaptiveContent
-import ee.ut.connect.ui.theme.FantasyBackdrop
+import ee.ut.connect.ui.theme.ConnectBackdrop
 import ee.ut.connect.ui.theme.InitialAvatar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +33,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +49,7 @@ fun ProfileRoute(onBack: () -> Unit, onThemeChange: (ConnectThemeStyle) -> Unit 
     val viewModel: ProfileViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val themeStyle = LocalConnectThemeStyle.current
     var themeMenuExpanded by remember { mutableStateOf(false) }
-    FantasyBackdrop {
+    ConnectBackdrop {
         AdaptiveContent { compact ->
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 560.dp).fillMaxWidth().fillMaxHeight().verticalScroll(rememberScrollState()).padding(if (compact) 12.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -56,8 +60,8 @@ fun ProfileRoute(onBack: () -> Unit, onThemeChange: (ConnectThemeStyle) -> Unit 
                 }
                 if (!compact) InitialAvatar(viewModel.name)
                 OutlinedTextField(
-                    colors = fantasyFieldColors(),
-                    shape = CutCornerShape(6.dp),
+                    colors = connectFieldColors(),
+                    shape = MaterialTheme.shapes.medium,
                     value = viewModel.name,
                     onValueChange = viewModel::updateName,
                     label = { Text("Display name") },
@@ -66,7 +70,7 @@ fun ProfileRoute(onBack: () -> Unit, onThemeChange: (ConnectThemeStyle) -> Unit 
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
-                    colors = fantasyFieldColors(), shape = CutCornerShape(6.dp),
+                    colors = connectFieldColors(), shape = MaterialTheme.shapes.medium,
                     value = viewModel.username, onValueChange = viewModel::updateUsername,
                     label = { Text("Username") },
                     supportingText = { Text("People find you by this unique username. Letters, numbers and _ only.") },
@@ -79,7 +83,7 @@ fun ProfileRoute(onBack: () -> Unit, onThemeChange: (ConnectThemeStyle) -> Unit 
                     Switch(checked = viewModel.allowRequests, onCheckedChange = viewModel::toggleRequests,
                         enabled = !viewModel.busy && !viewModel.loading)
                 }
-                EmberButton(onClick = viewModel::save, enabled = !viewModel.busy && !viewModel.loading) { Text("Save profile and privacy") }
+                ConnectButton(onClick = viewModel::save, enabled = !viewModel.busy && !viewModel.loading) { Text("Save profile and privacy") }
                 Text("Account", style = MaterialTheme.typography.titleMedium)
                 Text("Email: ${viewModel.email}", style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = viewModel::sendPasswordReset, enabled = !viewModel.busy) {
@@ -94,6 +98,13 @@ fun ProfileRoute(onBack: () -> Unit, onThemeChange: (ConnectThemeStyle) -> Unit 
                         ConnectThemeStyle.entries.forEach { style ->
                             DropdownMenuItem(
                                 text = { Text(if (style == themeStyle) "${style.label} ✓" else style.label) },
+                                leadingIcon = {
+                                    Image(
+                                        painterResource(style.backgroundImage), contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.size(36.dp).clip(MaterialTheme.shapes.small),
+                                    )
+                                },
                                 onClick = { themeMenuExpanded = false; onThemeChange(style) },
                             )
                         }

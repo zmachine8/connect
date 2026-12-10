@@ -1,0 +1,16 @@
+appId: ee.ut.connect
+name: Search by username prefix and open matching chat
+---
+- launchApp:
+    stopApp: true
+- extendedWaitUntil:
+    visible: Connections
+    timeout: 20000
+- tapOn: Search by username
+- inputText: ${CONTACT_PREFIX}
+- extendedWaitUntil:
+    visible: .*@${CONTACT_USERNAME}.*
+    timeout: 20000
+- tapOn: .*${CONTACT_NAME}.*
+- assertVisible: Back
+- assertVisible: '@${CONTACT_USERNAME}'

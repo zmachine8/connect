@@ -2,9 +2,8 @@
 
 **Course:** Mobile Application Development, University of Tartu  
 **Team:** Raigo Leesment, Mairon Mihkelsoo, Robin Murumets, Kermo Mätlik, and Reimo Zukker  
-**Status date:** 10 November 2026  
-**Current stage:** Stage 3 — Build and Integration  
-**Stage 3 report deadline:** 19 November 2026
+**Status date:** 2 December 2026  
+**Current stage:** Stage 4 — Test & Launch
 
 ## Project overview
 
@@ -53,21 +52,21 @@ The app currently supports Firebase registration and sign-in, Firestore profiles
 
 ### Stage 4 — Test, Polish, and Release
 
-Stage 4 is planned around testing, peer feedback, release preparation, and the final demonstration. The scheduled milestones are Testing, Debugging & Polish on **25 November**, MVP Workshop and Peer Testing on **2 December**, Release Build and Poster Preparation on **9 December**, and the final demo and poster session on **16 December**.
+Stage 4 covers testing, release preparation, and the final demonstration. The app gained tap-to-chat navigation, group attachments, five themes, and updated branding. See [Stage 4 QA evidence](stage-4/qa-and-bugs.md) for recorded results and outstanding checks. The scheduled milestones are Testing, Debugging & Polish on **25 November**, MVP Workshop and Peer Testing on **2 December**, Release Build and Poster Preparation on **9 December**, and the final demo and poster session on **16 December**.
 
 ## Team roles and rotation
 
-Each team member has one position per stage. Product is shared by two co-leads to cover the five-person team. Stage 3 assigns each member a role not held by that person in Stage 1 or Stage 2.
+The table records the confirmed roles across all four stages. Each member covers each of the four role areas once.
 
 | Team member | Stage 1 | Stage 2 | Stage 3 | Stage 4 |
 |---|---|---|---|---|
-| Reimo Zukker | Product Lead | Development Lead | Design Lead | Quality Lead |
-| Raigo Leesment | Design Lead | Quality Lead | Product Co-Lead | To be assigned |
-| Mairon Mihkelsoo | Quality Lead | Product Co-Lead | Development Lead | To be assigned |
-| Robin Murumets | Development Co-Lead | Product Co-Lead | Quality Lead | To be assigned |
-| Kermo Mätlik | Development Co-Lead | Design Lead | Product Co-Lead | To be assigned |
+| Reimo Zukker | Product Lead | Development Lead | Design Lead | Quality Co-Lead |
+| Raigo Leesment | Design Lead | Quality Lead | Product Co-Lead | Development Lead |
+| Mairon Mihkelsoo | Quality Lead | Product Co-Lead | Development Lead | Design Co-Lead |
+| Robin Murumets | Development Co-Lead | Product Co-Lead | Quality Lead | Design Co-Lead |
+| Kermo Mätlik | Development Co-Lead | Design Lead | Product Co-Lead | Quality Co-Lead |
 
-After Stage 3, Reimo will take the Quality Lead role in Stage 4. Other Stage 4 role assignments have not yet been set.
+Reimo also covers Product duties in Stage 4. There are two shared roles in Stage 4 because Product was shared in both Stages 2 and 3.
 
 ## Fit with the course project requirements
 
@@ -75,9 +74,9 @@ The course asks projects to combine two to four connected core feature areas, in
 
 ## Current limitations and next steps
 
-Connect remains a course prototype rather than a public release. Direct chats load the latest 30 messages and do not yet paginate. Push notifications, uploaded profile photos, and end-to-end encryption are not implemented. The invite action opens Android's share sheet, but the app has no public distribution link. Group records cannot yet be edited or deleted from the client.
+Connect remains a course prototype rather than a public release. Direct chats load the latest 30 messages and do not yet paginate. Push notifications require optional deployment. Uploaded profile photos and end-to-end encryption are outside the current scope. The invite action opens Android's share sheet, but the app has no public distribution link. Group records cannot yet be edited or deleted from the client.
 
-Next, the team will review authentication after Week 11, collect Stage 3 evidence for core flows and failure handling, and decide whether an AI feature is feasible after Week 12. Testing and peer feedback follow in Weeks 13–14. Contrast, touch targets, large system fonts, screen-reader use, and tablet/split-screen layouts also need further validation.
+The [Stage 4 checklist](stage-4/README.md) tracks the release candidate, documentation, poster, and demo. Contrast, touch targets, large system fonts, screen-reader use, and tablet/split-screen layouts also need further validation.
 
 ## References
 
