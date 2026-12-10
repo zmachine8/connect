@@ -4,6 +4,9 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Blob
 import ee.ut.connect.data.model.ChatMessage
 
@@ -40,15 +43,24 @@ class FirestoreChatRepository(
             }
             chatId
         }.addOnSuccessListener { callback(Result.success(it)) }
-            .addOnFailureListener { callback(Result.failure(it)) }
+            .addOnFailureListener { error ->
+                if ((error as? FirebaseFirestoreException)?.code != FirebaseFirestoreException.Code.UNAVAILABLE) {
+                    callback(Result.failure(error))
+                } else {
+                    doc.get(Source.CACHE).addOnCompleteListener { cached ->
+                        if (cached.isSuccessful && cached.result.exists()) callback(Result.success(chatId))
+                        else callback(Result.failure(error))
+                    }
+                }
+            }
     }
 
-    override fun observe(chatId: String, callback: (Result<List<ChatMessage>>) -> Unit): ListenerRegistration =
+    override fun observe(chatId: String, callback: (Result<ChatSnapshot>) -> Unit): ListenerRegistration =
         db.collection("chats").document(chatId).collection("messages")
             .orderBy("createdAt").limitToLast(30)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 if (error != null) callback(Result.failure(error))
-                else if (snapshot != null) callback(Result.success(snapshot.documents.mapNotNull { it.toChatMessage() }))
+                else if (snapshot != null) callback(Result.success(ChatSnapshot(snapshot.documents.mapNotNull { it.toChatMessage() }, snapshot.metadata.isFromCache)))
             }
 
     override fun send(chatId: String, text: String, callback: (Result<Unit>) -> Unit) {

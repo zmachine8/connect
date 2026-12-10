@@ -40,6 +40,39 @@ class LoginViewModel : ViewModel() {
     var verificationNotice by mutableStateOf<String?>(null)
         private set
 
+    var resettingPassword by mutableStateOf(false)
+        private set
+    var resetNotice by mutableStateOf<String?>(null)
+        private set
+
+    fun showPasswordReset(show: Boolean) {
+        if (busy) return
+        resettingPassword = show
+        resetNotice = null
+        error = null
+    }
+
+    fun sendPasswordReset() {
+        if (busy) return
+        val address = email.trim()
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()) {
+            error = "Enter a valid email address."
+            return
+        }
+        busy = true
+        error = null
+        resetNotice = null
+        auth.sendPasswordResetEmail(address).addOnCompleteListener { result ->
+            if (!active) return@addOnCompleteListener
+            busy = false
+            if (result.isSuccessful || result.exception is com.google.firebase.auth.FirebaseAuthInvalidUserException) {
+                resetNotice = "If an account exists for this email, you’ll receive a reset link."
+            } else {
+                error = "Could not request a reset link. Check your connection and try again."
+            }
+        }
+    }
+
     fun resendVerification() {
         val user = auth.currentUser ?: return
         if (!busy) sendVerification(user)

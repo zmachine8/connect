@@ -4,9 +4,11 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.ListenerRegistration
 import ee.ut.connect.data.model.ChatMessage
 
+data class ChatSnapshot(val messages: List<ChatMessage>, val fromCache: Boolean)
+
 interface LiveChatRepository {
     fun open(otherId: String, callback: (Result<String>) -> Unit)
-    fun observe(chatId: String, callback: (Result<List<ChatMessage>>) -> Unit): ListenerRegistration
+    fun observe(chatId: String, callback: (Result<ChatSnapshot>) -> Unit): ListenerRegistration
     fun send(chatId: String, text: String, callback: (Result<Unit>) -> Unit)
     fun sendPhoto(chatId: String, jpeg: ByteArray, caption: String, callback: (Result<Unit>) -> Unit)
     fun sendDocument(chatId: String, name: String, mimeType: String, bytes: ByteArray,
@@ -29,5 +31,6 @@ internal fun DocumentSnapshot.toChatMessage(): ChatMessage? {
         latitude = getDouble("latitude"),
         longitude = getDouble("longitude"),
         senderName = getString("senderName"),
+        pending = metadata.hasPendingWrites(),
     )
 }

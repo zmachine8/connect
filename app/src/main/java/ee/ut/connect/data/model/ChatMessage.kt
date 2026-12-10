@@ -11,4 +11,5 @@ data class ChatMessage(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val senderName: String? = null,
+    val pending: Boolean = false,
 )

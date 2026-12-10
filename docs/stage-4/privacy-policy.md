@@ -7,6 +7,7 @@ Draft for the Mobile Application Development course prototype. Contact Reimo Zuk
 - Firebase Authentication processes your email address and sign-in credentials for account access.
 - Connect stores your display name, username, request preferences, connections, blocks, and group membership. Signed-in users can find profiles by username.
 - Message content, photos, documents, and locations you choose to share are stored in Firestore. Direct chat participants and group members can access content in conversations they belong to. Messages are not end-to-end encrypted.
+- When you choose to show an OpenStreetMap preview, the shared coordinates are sent to OpenStreetMap to display the map.
 - Connect uses Realtime Database for presence and Firestore for unread-message state. The app integrates Firebase Cloud Messaging and can register an installation token for push delivery.
 - Theme preferences and some draft state are stored on your device. Temporary photo and document files may be cached on the device.
 

@@ -57,6 +57,11 @@ fun LoginRoute(onAuthenticated: () -> Unit) {
         return
     }
 
+    if (viewModel.resettingPassword) {
+        PasswordResetScreen(viewModel)
+        return
+    }
+
     LoginScreen(
         creatingAccount = viewModel.creatingAccount,
         onToggleMode = viewModel::toggleMode,
@@ -72,7 +77,47 @@ fun LoginRoute(onAuthenticated: () -> Unit) {
         onUsernameChanged = viewModel::updateUsername,
         onSignIn = { viewModel.submit(false) },
         onCreateAccount = { viewModel.submit(true) },
+        onForgotPassword = { viewModel.showPasswordReset(true) },
     )
+}
+
+@Composable
+private fun PasswordResetScreen(viewModel: LoginViewModel) {
+    androidx.activity.compose.BackHandler(enabled = !viewModel.busy) { viewModel.showPasswordReset(false) }
+    ConnectBackdrop(login = true) {
+        AdaptiveContent(Modifier) { compact ->
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter).widthIn(max = 480.dp)
+                    .fillMaxWidth().verticalScroll(rememberScrollState()).padding(if (compact) 16.dp else 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                ConnectWordmark(compact)
+                Text("Reset password", style = MaterialTheme.typography.headlineSmall)
+                OutlinedTextField(
+                    value = viewModel.email,
+                    onValueChange = viewModel::updateEmail,
+                    label = { Text("Email") },
+                    singleLine = true,
+                    enabled = !viewModel.busy,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    colors = connectFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                viewModel.resetNotice?.let { Text(it) }
+                viewModel.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                if (viewModel.busy) CircularProgressIndicator()
+                ConnectButton(
+                    onClick = viewModel::sendPasswordReset,
+                    enabled = !viewModel.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Send reset link") }
+                TextButton(onClick = { viewModel.showPasswordReset(false) }, enabled = !viewModel.busy) {
+                    Text("Back to sign in")
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -125,6 +170,7 @@ fun LoginScreen(
     onUsernameChanged: (String) -> Unit,
     onSignIn: () -> Unit,
     onCreateAccount: () -> Unit,
+    onForgotPassword: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     androidx.activity.compose.BackHandler(enabled = creatingAccount && !busy) {
@@ -187,8 +233,14 @@ fun LoginScreen(
                     Text(if (creatingAccount) "Create account" else "Sign in", style = MaterialTheme.typography.labelLarge)
                 }
                 ConnectDivider(Modifier.padding(top = if (compact) 8.dp else 20.dp, bottom = 4.dp))
-                TextButton(onClick = onToggleMode, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (creatingAccount) "Back to sign in" else "Create account")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onToggleMode, enabled = !busy) {
+                        Text(if (creatingAccount) "Back to sign in" else "Create account")
+                    }
+                    if (!creatingAccount) {
+                        Text("|", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = onForgotPassword, enabled = !busy) { Text("Forgot password?") }
+                    }
                 }
             }
         }

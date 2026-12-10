@@ -138,6 +138,7 @@ service cloud.firestore {
       function validMembers() {
         let members = request.resource.data.memberIds;
         return members.size() >= 1 && members.size() <= 10
+          && members.toSet().size() == members.size()
           && request.auth.uid in members;
       }
       allow get, list: if member();
@@ -157,9 +158,13 @@ service cloud.firestore {
         && request.auth.uid == resource.data.createdBy
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds'])
         && request.resource.data.memberIds is list
-        && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
-        && request.resource.data.memberIds.hasAll(resource.data.memberIds)
-        && validMembers();
+        && validMembers()
+        && (
+          (request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
+            && request.resource.data.memberIds.hasAll(resource.data.memberIds))
+          || (request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
+            && resource.data.memberIds.hasAll(request.resource.data.memberIds))
+        );
       allow delete: if false;
       match /messages/{messageId} {
         function groupMember() {

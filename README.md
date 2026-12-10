@@ -18,7 +18,7 @@ Implemented in the current source:
 - optional Firebase Cloud Messaging push notification function source (deployment requires Blaze);
 - deterministic private conversations and persistent text messages;
 - camera/gallery photo selection, preview and captions;
-- document sharing up to 200,000 bytes and one approximate location per share action;
+- document sharing up to 200,000 bytes and one location fix per share action with an accuracy estimate before sending;
 - selectable Warm Ember, Cool Slate, Sunny Campus, Autumn Library and Twilight Courtyard themes, with the choice saved in Preferences DataStore;
 - Lato typography, a faceted launcher icon, and a branded launch screen;
 - compact layouts based on available height, including keyboard insets;
@@ -29,9 +29,9 @@ Connect is a course prototype. Direct chats load the latest 30 messages. Chat hi
 
 ## People, usernames, and groups
 
-The People screen has Connections, Groups, and Access. Access contains Requests and Blocked tabs, with Requests selected by default. Dot indicators mark unread direct/group conversations and incoming requests. Find people searches registered usernames by prefix, with existing connections sorted before other results. New accounts choose a username during registration; existing accounts can claim one in Profile. Groups can be created before members are added, and members can be selected from search results. Group chats support text, photos, camera capture, location and documents. Publish the updated Firestore rules before testing group attachments.
+The People screen has Connections, Groups, and Access. Access contains Requests and Blocked tabs, with Requests selected by default. Dot indicators mark unread direct/group conversations and incoming requests. Find people searches registered usernames by prefix, with existing connections sorted before other results. New accounts choose a username during registration; existing accounts can claim one in Profile. Groups can be created before members are added. Open the Members icon in a group chat to see its members and owner. Owners can add by username and remove members there. Group chats support text, photos, camera capture, location and documents. Publish the updated Firestore rules before testing owner-only member removal or group attachments.
 
-Profile includes display name, username, a setting to close incoming connection requests, theme selection, and Firebase password-reset email. The Firestore schema adds `/usernames/{lowercaseUsername}`, `/groups/{groupId}`, and `/groups/{groupId}/messages/{messageId}`. Publish the updated `firestore.rules` in Firebase Console before using usernames, request privacy, or group chats. Group membership is selected from the creator's connections in the app; group records cannot be edited or deleted from the client yet.
+Profile includes display name, username, a setting to close incoming connection requests, theme selection, and Firebase password-reset email. The Firestore schema adds `/usernames/{lowercaseUsername}`, `/groups/{groupId}`, and `/groups/{groupId}/messages/{messageId}`. Publish the updated `firestore.rules` in Firebase Console before using usernames, request privacy, or group chats. The Sign In screen also links to the password reset form.
 
 ## Build and run
 

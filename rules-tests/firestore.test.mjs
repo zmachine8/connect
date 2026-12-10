@@ -172,6 +172,13 @@ try {
     }));
     await assertFails(bob.doc('groups/crew').update({ memberIds: ['alice', 'bob', 'charlie'] }));
     await assertFails(outsider.doc('groups/crew').get());
+    await assertFails(bob.doc('groups/crew').update({ memberIds: ['alice'] }));
+    await assertFails(alice.doc('groups/crew').update({ memberIds: ['bob'] }));
+    await assertFails(alice.doc('groups/crew').update({ memberIds: ['alice', 'bob', 'bob'] }));
+    await assertFails(alice.doc('groups/crew').update({ memberIds: ['alice', 'charlie'] }));
+    await assertSucceeds(alice.doc('groups/crew').update({ memberIds: ['alice'] }));
+    await assertFails(bob.doc('groups/crew').get());
+    await assertFails(groupMessage(bob, 'reply').get());
 
     await assertSucceeds(alice.doc('groups/created-by-alice').set({
       name: 'New Group', memberIds: ['alice'], createdBy: 'alice', createdAt: stamp(),

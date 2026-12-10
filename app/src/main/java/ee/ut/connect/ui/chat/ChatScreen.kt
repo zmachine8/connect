@@ -6,10 +6,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.LocationManager
 import android.net.Uri
-import android.os.Build
-import android.os.CancellationSignal
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,6 +55,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,29 +102,64 @@ fun ChatRoute(conversationId: String, displayName: String, onBack: () -> Unit, i
     var captured by attachments::captured
     var pendingFile by attachments::pendingFile
     var selectedDocument by attachments::selectedDocument
-    fun shareLocation() {
-        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val provider = when {
-            manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-            manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-            else -> { viewModel.showError("Turn on device location and try again"); return }
+    val locationRequest = remember(context) { CurrentChatLocation(context) }
+    var sharedLocation by remember { mutableStateOf<android.location.Location?>(null) }
+    var showMembers by remember { mutableStateOf(false) }
+    DisposableEffect(locationRequest) {
+        onDispose {
+            locationRequest.cancel()
+            viewModel.setLocating(false)
         }
-        try {
-            if (Build.VERSION.SDK_INT >= 30) {
-                manager.getCurrentLocation(provider, null as CancellationSignal?, context.mainExecutor) { location ->
-                    if (location == null) viewModel.showError("Could not get current location")
-                    else viewModel.sendLocation(location.latitude, location.longitude)
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                val location = manager.getLastKnownLocation(provider)
-                if (location == null) viewModel.showError("Could not get current location")
-                else viewModel.sendLocation(location.latitude, location.longitude)
-            }
-        } catch (_: SecurityException) { viewModel.showError("Location permission is required") }
     }
-    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        if (allowed) shareLocation() else viewModel.showError("Location permission was denied")
+
+    fun locationAllowed(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    fun shareLocation() {
+        val state = viewModel.uiState
+        if (!state.ready || state.locating || state.sending || state.uploading) return
+        viewModel.setLocating(true)
+        locationRequest.start(locationAllowed(Manifest.permission.ACCESS_FINE_LOCATION)) { result ->
+            viewModel.setLocating(false)
+            result.onSuccess { sharedLocation = it }
+                .onFailure { viewModel.showError(it.message ?: "Could not get your location.") }
+        }
+    }
+    val locationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (locationAllowed(Manifest.permission.ACCESS_COARSE_LOCATION) || locationAllowed(Manifest.permission.ACCESS_FINE_LOCATION)) {
+            shareLocation()
+        } else {
+            viewModel.showError("Location permission is off. You can enable it in Android Settings.")
+        }
+    }
+    if (showMembers) GroupMembersDialog(conversationId) { showMembers = false }
+    sharedLocation?.let { location ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { sharedLocation = null },
+            title = { Text("Share this location?") },
+            text = {
+                Column {
+                    Text("Estimated accuracy: ${location.accuracy.toInt().coerceAtLeast(1)} m")
+                    if (!locationAllowed(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                        TextButton(onClick = {
+                            sharedLocation = null
+                            locationPermission.launch(arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION,
+                            ))
+                        }) { Text("Use precise location") }
+                    }
+                    ChatLocationMap(location.latitude, location.longitude)
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    sharedLocation = null
+                    viewModel.sendLocation(location.latitude, location.longitude)
+                }) { Text("Share") }
+            },
+            dismissButton = { TextButton(onClick = { sharedLocation = null }) { Text("Cancel") } },
+        )
     }
     val documentPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
@@ -192,11 +225,16 @@ fun ChatRoute(conversationId: String, displayName: String, onBack: () -> Unit, i
         onPickPhoto = { selectedDocument = null; gallery.launch("image/*") },
         onPickDocument = { documentPicker.launch(arrayOf("*/*")) },
         onShareLocation = {
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
-                shareLocation()
-            else locationPermission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (locationAllowed(Manifest.permission.ACCESS_FINE_LOCATION) ||
+                locationAllowed(Manifest.permission.ACCESS_COARSE_LOCATION)
+            ) shareLocation()
+            else locationPermission.launch(arrayOf(
+                Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
+            ))
         },
         showSenderNames = isGroup,
+        onMembers = if (isGroup) ({ showMembers = true }) else null,
+        onRetry = viewModel::retry,
         username = username,
         photoPreview = captured,
         documentName = selectedDocument?.name,
@@ -251,6 +289,8 @@ fun ChatScreen(
     onCancelDocument: () -> Unit,
     modifier: Modifier = Modifier,
     showSenderNames: Boolean = false,
+    onMembers: (() -> Unit)? = null,
+    onRetry: () -> Unit = {},
     username: String = "",
 ) {
     val context = LocalContext.current
@@ -313,6 +353,11 @@ fun ChatScreen(
                                     )
                                 }
                             }
+                            if (onMembers != null) {
+                                IconButton(onClick = { dismissKeyboard(); onMembers() }) {
+                                    Icon(painterResource(R.drawable.ic_connect_members), contentDescription = "Group members")
+                                }
+                            }
                         }
                         HorizontalDivider(color = MaterialTheme.colorScheme.primary.copy(alpha = .46f))
                     }
@@ -328,7 +373,7 @@ fun ChatScreen(
                         contentPadding = PaddingValues(vertical = if (compact) 4.dp else 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (state.messages.isEmpty() && !state.loading) item {
+                        if (state.messages.isEmpty() && !state.loading && !state.fromCache && state.loadError == null) item {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Text("No messages yet") }
                         }
                         items(state.messages, key = { it.id }) { message ->
@@ -377,11 +422,7 @@ fun ChatScreen(
                                                 }) { Text("Open") }
                                             }
                                         } else if (message.latitude != null && message.longitude != null) {
-                                            TextButton(onClick = {
-                                                dismissKeyboard()
-                                                val geo = Uri.parse("geo:${message.latitude},${message.longitude}?q=${message.latitude},${message.longitude}")
-                                                try { context.startActivity(Intent(Intent.ACTION_VIEW, geo)) } catch (_: Exception) { }
-                                            }) { Text("📍 View location") }
+                                            ChatLocationMap(message.latitude, message.longitude)
                                         } else if (message.imageBytes == null) {
                                             Text(message.text, modifier = Modifier.padding(16.dp))
                                         } else {
@@ -399,12 +440,25 @@ fun ChatScreen(
                                                 if (message.text.isNotBlank()) Text(message.text, modifier = Modifier.padding(12.dp))
                                             }
                                         }
+                                        if (mine && message.pending) {
+                                            Text("Pending", style = MaterialTheme.typography.labelSmall,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                     if (state.loading) CircularProgressIndicator()
+                    if (state.fromCache && state.loadError == null && !state.loading) {
+                        Text("Offline or connecting. Showing saved messages.", style = MaterialTheme.typography.bodySmall)
+                    }
+                    state.loadError?.let { message ->
+                        Text(message, color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = onRetry) { Text("Try again") }
+                    }
+                    if (state.locating) Text("Getting location…")
+                    if (state.sending && state.messages.none { it.pending }) Text("Sending…")
                     if (state.error != null) Text(state.error, color = MaterialTheme.colorScheme.error, maxLines = if (compact) 2 else 4, overflow = TextOverflow.Ellipsis)
                     if (state.uploading) Text("Uploading attachment…")
                     if (photoPreview != null) Row(verticalAlignment = Alignment.Top) {
@@ -425,7 +479,7 @@ fun ChatScreen(
                             .padding(horizontal = 4.dp, vertical = 3.dp),
                     ) {
                         Box {
-                            IconButton(onClick = { dismissKeyboard(); menuExpanded = true }, enabled = !state.loading && !state.sending && !state.uploading) {
+                            IconButton(onClick = { dismissKeyboard(); menuExpanded = true }, enabled = state.ready && !state.loading && !state.locating && !state.sending && !state.uploading) {
                                 Icon(painterResource(R.drawable.ic_connect_add), contentDescription = "Add attachment")
                             }
                             DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
@@ -448,7 +502,7 @@ fun ChatScreen(
                             onClick = { dismissKeyboard(); onSend() },
                             modifier = Modifier.size(48.dp),
                             shape = CircleShape,
-                            enabled = !state.loading && !state.sending && !state.uploading &&
+                            enabled = state.ready && !state.loading && !state.locating && !state.sending && !state.uploading &&
                                 (state.draft.isNotBlank() || photoPreview != null || documentName != null),
                         ) {
                             Icon(painterResource(R.drawable.ic_connect_send), contentDescription = "Send message")
