@@ -51,8 +51,8 @@ class ChatViewModel(private val otherId: String, private val repository: LiveCha
                                 ready = true, fromCache = snapshot.fromCache, loadError = null)
                         },
                         onFailure = { error ->
-                            val accessDenied = (error as? FirebaseFirestoreException)?.code ==
-                                FirebaseFirestoreException.Code.PERMISSION_DENIED
+                            val accessDenied = error is FirebaseFirestoreException &&
+                                error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
                             uiState.copy(
                                 messages = if (accessDenied) emptyList() else uiState.messages,
                                 loading = false,
@@ -129,13 +129,15 @@ class ChatViewModel(private val otherId: String, private val repository: LiveCha
         uiState = uiState.copy(locating = value, error = if (value) null else uiState.error)
     }
 
-    private fun chatError(error: Throwable, fallback: String): String =
-        when ((error as? FirebaseFirestoreException)?.code) {
+    private fun chatError(error: Throwable, fallback: String): String {
+        if (error !is FirebaseFirestoreException) return fallback
+        return when (error.code) {
             FirebaseFirestoreException.Code.UNAVAILABLE ->
                 "Chat is unavailable. Check your internet connection and try again."
             FirebaseFirestoreException.Code.PERMISSION_DENIED -> "You no longer have access to this chat."
             else -> fallback
         }
+    }
 
     fun showError(message: String) { uiState = uiState.copy(error = message) }
 
