@@ -8,8 +8,8 @@
 </p>
 
 <p>
-<img src="3_keyboard.jpg" width="440" alt="Chat layout with the keyboard open">
 <img src="2_sign_up.jpg" width="440" alt="Connect account creation screen">
+<img src="reset_password.jpg" width="440" alt="Reset password">
 </p>
 
 ## People and connections
@@ -29,6 +29,11 @@
 <p>
 <img src="8_groups.jpg" width="440" alt="Groups list">
 <img src="9_create_group.jpg" width="440" alt="Create group dialog">
+</p>
+
+<p>
+<img src="group_member_view.jpg" width="440" alt="Group members list member view">
+<img src="group_owner_view.jpg" width="440" alt="Group members list owner view">
 </p>
 
 ## Private and group chat
